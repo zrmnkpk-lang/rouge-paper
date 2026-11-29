@@ -1,4 +1,4 @@
-import {inVision} from './book-vision.js';
+import {bookVision,inVision} from './book-vision.js';
 import {createPuzzles, accessibleCache, openCover, severRoot, lightBrazier, updateFires} from './weald-puzzles.js';
 import { ENEMIES } from './monster-data.js';
 import { braziers, clues, folds, puzzleNodes, sites, targetAvailable } from './rift-map.js';
@@ -229,7 +229,7 @@ export function extractionMovement(run, walk, sprinting, time) {
   }
   const len = Math.hypot(walk.x, walk.z);
   if (!len) return { x: 0, z: 0 };
-  const spd = sprinting ? SPEED.sprint : SPEED.walk;
+  const spd = (sprinting ? SPEED.sprint : SPEED.walk) * bookVision.moveSpeedScale;
   return { x: (walk.x / len) * spd, z: (walk.z / len) * spd };
 }
 

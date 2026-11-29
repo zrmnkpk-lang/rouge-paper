@@ -15,6 +15,12 @@ npm run dev
 
 WASD 移动，左键射击，E 调查，F 拾取，Tab 打开探险手札，F2 打开实时调参工作台。游戏也支持触屏。
 
+## 线上部署
+
+[打开线上游戏](https://rouge-paper.zrmnkpk.workers.dev/)。
+
+GitHub 的 `main` 分支触发 Cloudflare Workers Builds。构建命令为 `npm run build`，发布命令为 `npx wrangler deploy`，`wrangler.jsonc` 将 `dist/` 发布到 `rouge-paper` Worker。
+
 ## 项目资料
 
 - [关卡与操作](level-design.md)

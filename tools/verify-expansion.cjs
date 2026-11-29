@@ -40,7 +40,7 @@ const param=name=>'#workbench [name="'+name+'"]';
     await modify('autoNight',false);await modify('autoRain',false);
     const changed={camDistance:24,camPitch:48,camYaw:-14,camFov:41,dofStrength:.42,dofBand:.4,wheelZoom:false,
        vegDensity:1.72,villageVegScale:1.12,treeHeightScale:1.23,bushHeightScale:.86,cardSlim:.74,windAmp:1.4,windSpeed:1.65,
-       folding:false,radius:29,foldBand:5.3,autoNight:false,night:.76,autoRain:false,rain:1.25,mistScale:1.5,lanternRadius:8};
+       folding:false,radius:29,foldBand:5.3,autoNight:false,night:.76,autoRain:false,rain:1.25,mistScale:1.5,lanternRadius:8,moveSpeedScale:1.25};
     for(const [key,value] of Object.entries(changed))await modify(key,value);
     await step(17);
     const metrics=await page.evaluate(()=>publicMetrics());

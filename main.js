@@ -22,6 +22,8 @@ const [view]=await Promise.all([createWealdView(canvas),loadJournalArt()]);
 const storage=createShipStorage();
 const keys=new Set();
 const stepSeconds=1/60;
+const strideLength=4;
+const previousPose={}, renderedPlayer={};
 let mode='journal', time=0, visualTime=0, weapon, run, player, explored, lastCell='';
 let pointer=null, pressing=false, movedAt=-10, hudAt=0, manual=false;
 let benchmark=[],paperCards=0,frameMs=16.7;
@@ -39,6 +41,9 @@ function startView(preview,bag=[],runId) {
   run=createExtractionRun(preview?314159:crypto.getRandomValues(new Uint32Array(1))[0],bag,runId);
   run.lanternBonus=storage.getState().research.pureLantern?1.5:0;
   player=preview?{x:-1.8,z:WEALD.start.z-5,heading:Math.PI,speed:0}:{...WEALD.start,heading:Math.PI,speed:0};
+  player.floorY=surfaceHeight(player.x,player.z,run);
+  player.walkPhase=0;
+  Object.assign(previousPose,player);
   run.shotProps=[...puzzleNodes.shootTargets,...puzzleNodes.altarRoots].map(t=>({...t,worldY:heightAt(t.x,t.z)+t.y}));
   waypoint=null;route=[{x:player.x,z:player.z}];
   time=0;hudAt=0; weapon=freshWeapon(); explored=new Set();lastCell='';movedAt=-10;
@@ -185,6 +190,7 @@ function updateHUD() {
 function step() {
   if(mode!=='field') return;
   time+=stepSeconds;
+  Object.assign(previousPose,player);
   const x=player.x,z=player.z, movement=direction();
   const sprint=keys.has('ShiftLeft')||keys.has('ShiftRight');
   const velocity=extractionMovement(run,movement,sprint,time);
@@ -193,11 +199,13 @@ function step() {
     moveEntityWithCollisions(player,velocity.x,velocity.z,stepSeconds,PLAYER_RADIUS,run,true);
   }
   player.floorY=surfaceHeight(player.x,player.z,run);
-  player.speed=Math.hypot(player.x-x,player.z-z)/stepSeconds;
+  const distance=Math.hypot(player.x-x,player.z-z);
+  player.speed=distance/stepSeconds;
+  player.walkPhase+=distance*Math.PI*2/strideLength;
   if(player.speed>1 && run.scan) {
     run.scan=null;pushNotice(run,'移动中断了提灯调查。',1.7);
   }
-  if(sprint&&player.speed>6&&time-movedAt>.65) {
+  if(sprint&&player.speed>6*bookVision.moveSpeedScale&&time-movedAt>.65) {
     movedAt=time;emitNoise(run,player.x,player.z,5.5,time,{silentVisual:true});
   }
   const cell=inkCell(player.x,player.z);
@@ -208,7 +216,12 @@ function step() {
   updateBlaster(weapon,stepSeconds,time,(...line)=>isSegmentBlocked(...line,run),
     run.shotProps.filter(t=>targetAvailable(t,run)),(target,bolt)=>{const changed=hitPuzzle(run,target,bolt,time,emitNoise,pushNotice);if(changed)paperSound(target.kind==='bell'?'bell':'snap');});
   const wasResonant=run.puzzles.ritualCompleted, previousScan=run.scan;
+  const beforeTideX=player.x,beforeTideZ=player.z;
   updateExtraction(run,player,weapon,stepSeconds,time);
+  if(player.x!==beforeTideX||player.z!==beforeTideZ){
+    player.floorY=surfaceHeight(player.x,player.z,run);
+    Object.assign(previousPose,player);
+  }
   if(!wasResonant&&run.puzzles.ritualCompleted)paperSound('resonance');
   if(previousScan&&run.scan!==previousScan&&previousScan.elapsed>=previousScan.duration){
     ui.complete(previousScan);if(previousScan.kind==='fold'){paperSound('fold');ui.soundWave();}
@@ -217,11 +230,20 @@ function step() {
   run.notices=run.notices.filter(n=>n.until===undefined||n.until>time);
   if(time>=hudAt) {hudAt=time+.075;updateHUD();}
 }
-function render(dt) {
+function render(dt,blend=1) {
   const launch=mode==='launch'?Math.min(1,visualTime-launchAt):null;
   if(launch===1)arrive();
   const journal=mode==='journal'&&!studio.isOpen();
-  paperCards=view.render(run,player,weapon,visualTime,aimAtPointer(),dt,journal,ui.isAtlasRaised(),{journal,launch,waypoint});
+  let visualPlayer=player;
+  if(mode==='field'&&blend<1){
+    // Interpolate the paper actor and camera between 60 Hz simulation poses.
+    const interpolate=key=>previousPose[key]+(player[key]-previousPose[key])*blend;
+    Object.assign(renderedPlayer,player,{
+      x:interpolate('x'),z:interpolate('z'),floorY:interpolate('floorY'),walkPhase:interpolate('walkPhase'),
+    });
+    visualPlayer=renderedPlayer;
+  }
+  paperCards=view.render(run,visualPlayer,weapon,visualTime,aimAtPointer(),dt,journal,ui.isAtlasRaised(),{journal,launch,waypoint});
   if(mode==='field')ui.anchors(view.project,run);
   studio.stats(performance.now(),1000/frameMs,view.renderer.info.render.calls,paperCards);
 }
@@ -237,7 +259,7 @@ function draw(now) {
   accumulator+=dt;
   while(accumulator>=stepSeconds) {accumulator-=stepSeconds;step();}
   if(mode==='journal'&&!studio.isOpen()&&++previewFrame%3!==0) return;
-  render(dt);
+  render(dt,accumulator/stepSeconds);
   if(mode==='field'&&dt>0) {
     benchmark.push(frameDuration);if(benchmark.length>240) benchmark.shift();
   }

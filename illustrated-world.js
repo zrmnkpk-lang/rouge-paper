@@ -228,14 +228,19 @@ export async function createIllustratedWorld(scene) {
       animals.put(frame??poses[spec.ref],px,heightAt(px,z)+(1-fold)*(walk?.045*Math.abs(Math.sin(time*7)):.022*breath),z,h,Math.tanh(Math.cos(t)*8),(walk?.035*Math.sin(time*7):.019*paperWind(time,px,z))*(1-fold),fold*halfTurn);
     }
     function actor(id,key,frame,x,z,h,heading,moving,warning,active){
+      const isHero=key==='hunter';
       let a=motion.get(id);if(!a){a={face:1,warn:0,open:key==='hunter'?1:0,x,z};motion.set(id,a);}
       if(active||a.open>.015){
         const facing=Math.sin(heading-viewYaw);
-        a.face=ease(a.face,Math.abs(facing)>.12?Math.sign(facing):a.face>=0?1:-1,dt);
+        if(isHero){
+          // Keep the printed silhouette at full width during turns.
+          if(Math.abs(facing)>.18)a.face=Math.sign(facing);
+        }else a.face=ease(a.face,Math.abs(facing)>.12?Math.sign(facing):Math.sign(a.face)||1,dt);
         a.warn=ease(a.warn,+warning,dt);a.open=ease(a.open,active?1:0,dt);
-        const hop=moving?Math.abs(Math.sin(time*9))*.095:.014*(1+Math.sin(time*2.4+x));
-        const swing=moving?.048*Math.sin(time*9):.018*paperWind(time,x,z);
-        const isHero=key==='hunter', pose=(isHero?hero:creatures).frames[frame];
+        const stride=Math.sin(isHero?(p.walkPhase??0):time*9);
+        const hop=moving?Math.abs(stride)*(isHero?.045:.095):.014*(1+Math.sin(time*2.4+x));
+        const swing=moving?stride*(isHero?.022:.048):.018*paperWind(time,x,z);
+        const pose=(isHero?hero:creatures).frames[frame];
         if(isHero)h*=pose.worldScale??pose.h/hero.frames.hunter_idle.h;
         const open=isHero?1:Math.min(a.open,1-foldFraction(Math.hypot(x-p.x,z-p.z)));
         const cards=isHero?heroCards:actors;
@@ -246,7 +251,7 @@ export async function createIllustratedWorld(scene) {
     }
     const heroFrame=run.hitUntil>run.elapsed?'hunter_hurt':run.dashUntil>run.elapsed?'hunter_dash':
       run.scan?(run.scan.kind==='totem'?'hunter_lantern':'hunter_kneel'):weapon.flashUntil>run.elapsed?'hunter_shoot':
-      run.sightUntil>run.elapsed?'hunter_lantern':p.speed>.2?(Math.sin(time*9)>0?'hunter_walk_a':'hunter_walk_b'):'hunter_idle';
+      run.sightUntil>run.elapsed?'hunter_lantern':p.speed>.2?(Math.sin(p.walkPhase??0)>=0?'hunter_walk_a':'hunter_walk_b'):'hunter_idle';
     if(!preview)actor('hunter','hunter',heroFrame,p.x,p.z,heroHeight,p.heading,p.speed>.2,false,true);
     for(const e of run.enemies){
       if(!e.active||!inVision(p,e)){motion.delete(e.id);continue;}

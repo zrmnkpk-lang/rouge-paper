@@ -6,6 +6,9 @@ export const controls = [
     ['dofStrength','景深强度',0,1.2,.01,1], ['dofBand','清晰带宽度',.18,.55,.01,.27],
     ['wheelZoom','滚轮缩放',true],
   ]],
+  ['角色移动', [
+    ['moveSpeedScale','移动速度',.6,1.6,.05,1,'×'],
+  ]],
   ['植被与纸片', [
     ['vegDensity','全局植被密度',.15,2,.01,1], ['villageVegScale','村落花草倍率',.1,1.5,.01,.55],
     ['treeHeightScale','乔木高度',.6,1.8,.01,1], ['bushHeightScale','草花高度',.5,1.8,.01,1],
