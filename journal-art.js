@@ -1,0 +1,34 @@
+import {assetURL} from './paper-render.js';
+
+const directory='textures/art/';
+const itemFrames={medpatch:'item_swallow',ammo:'item_bolts',scancoil:'item_incense',biosample:'item_herb_bundle',
+  mineral:'item_nekker_claw',alloy:'item_rune_shard',datachip:'item_witch_notes',riftcore:'item_leshen_heart',pureheart:'item_leshen_heart'};
+const beastFrames={skitter:'skitter_idle',prism:'prism_idle',shell:'shell_walk',barghest:'barghest_run_a',boss:'boss_idle'};
+const art={};
+
+export async function loadJournalArt(){
+  await Promise.all(['witcher_icons','witcher_creatures','witcher_hero'].map(async name=>{
+    const image=new Image();
+    image.src=assetURL(directory+name+'.png');
+    const [meta]=await Promise.all([fetch(assetURL(directory+name+'.json')).then(r=>r.json()),image.decode()]);
+    art[name]={image,frames:meta.frames};
+  }));
+}
+export function inkStamp(c,id,x,y,h){
+  const {image,frames}=art.witcher_icons;
+  const f=frames[id];
+  if(!f)return;
+  const w=h*f.w/f.h;
+  c.drawImage(image,f.x,f.y,f.w,f.h,x-w/2,y-h/2,w,h);
+}
+function clip(name,id,size){
+  const {image,frames}=art[name], f=frames[id];
+  if(!f)return '';
+  const k=size/Math.max(f.w,f.h);
+  return `<i aria-hidden="true" class="item-cutout" style="width:${f.w*k}px;height:${f.h*k}px;background-image:url('${image.src}');background-size:${image.width*k}px ${image.height*k}px;background-position:${-f.x*k}px ${-f.y*k}px"></i>`;
+}
+export const itemArt=(id,size=23)=>clip('witcher_icons',itemFrames[id],size);
+export const stampArt=(id,size)=>clip('witcher_icons',id,size);
+export const creatureArt=(id,size)=>clip('witcher_creatures',beastFrames[id],size);
+export const heroArt=size=>clip('witcher_hero','hunter_idle',size);
+

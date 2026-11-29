@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1B1613">
+<link rel="icon" href="data:,">
+<title>折纸猎魔录 · 鸦栖村与低语密林</title>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="symbol-bank" aria-hidden="true">
+  <symbol id="wolf-symbol" viewBox="0 0 48 48"><path fill="#ceb38a" d="M5 4l12 9 7-3 7 3L43 4l-4 23-8 10-7 8-7-8L9 27Z"/><path fill="#fff1d0" d="m8 8 11 11 5-5 5 5L40 8l-5 19-11 14-11-14Z"/><path fill="#755344" d="m10 18 11 8-1 4-6-5Zm28 0-11 8 1 4 6-5Zm-18 15 4-2 4 2-4 5Z"/></symbol>
+  <symbol id="move-symbol" viewBox="0 0 24 24"><path fill="currentColor" d="m12 3 9 10h-5v7H8v-7H3Z"/></symbol>
+  <symbol id="rune-symbol" viewBox="0 0 40 40"><path d="m20 5 12 9-5 15-7 6-7-6-5-15Z M20 7v26m-10-18 10 7 10-7" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+</svg>
+<canvas id="world" aria-label="鸦栖村与低语密林的立体书场景"></canvas>
+<main id="journal" class="journal-screen" aria-label="猎魔人驿站手札">
+  <div class="ledger"><div class="binding-thread" aria-hidden="true"></div>
+    <section class="leaf brief">
+      <div class="chapter-line"><span></span><b>驿站手札</b><span></span></div>
+      <h1>折纸猎魔录</h1>
+      <p class="subtitle">鸦栖村与低语密林</p>
+      <p class="translation" lang="en">Crow’s Rest &amp; The Whispering Weald</p>
+      <canvas id="brief-map" aria-label="村庄与密林委托简图"></canvas>
+      <p class="brief-copy">守夜人两天未归。磨坊河水翻涌，鹿蹄印却从河边走回林中。</p>
+      <p class="folio"><span>鸦栖驿站</span><span>❦</span><span>初卷</span></p>
+    </section>
+    <section class="leaf detail">
+      <nav class="index-tabs" aria-label="手札纸签">
+        <button type="button" disabled data-sheet="contract" aria-pressed="true">契约</button>
+        <button type="button" disabled data-sheet="kit" aria-pressed="false">行囊与商人</button>
+        <button type="button" disabled data-sheet="beasts" aria-pressed="false">魔物图鉴</button>
+        <button type="button" disabled data-sheet="settings" aria-pressed="false">视效设置</button>
+      </nav>
+      <div id="journal-content" class="journal-content"></div>
+      <div id="journal-status" role="status"></div>
+      <button id="start-btn" disabled class="wax-button"><span class="seal" aria-hidden="true"><svg viewBox="0 0 48 48"><use href="#wolf-symbol"/></svg></span>携提灯入村</button>
+    </section>
+  </div>
+</main>
+
+<section id="hud" aria-label="狩猎状态" hidden>
+  <div class="moondial" aria-label="蚀月日晷">
+    <svg viewBox="0 0 260 75" aria-hidden="true">
+      <path class="dial-noise" d="M38 22Q20 36 39 52M30 15Q4 35 30 60M222 22Q240 36 221 52M230 15Q256 35 230 60"/>
+      <path class="dial-brass" d="M43 54Q70 7 130 7t87 47l-13 3q-28-40-74-40T56 57Z"/>
+      <path class="dial-ticks" d="M48 53Q77 12 130 12t82 41" pathLength="100"/>
+      <path class="dial-base" d="M55 55q75-13 150 0l-13 13H68Z"/>
+      <g id="moon-orbit"><circle cx="130" cy="13" r="9" class="dial-moon"/><path d="M133 6a7 7 0 1 0 4 12 7 7 0 0 1-4-12Z" fill="#fbdd94"/></g>
+      <circle cx="55" cy="53" r="4" fill="#e5b36d"/><circle cx="205" cy="53" r="4" fill="#984d42"/>
+    </svg><span id="time-label"></span>
+  </div>
+  <div class="ink-slip"><span id="region-label"></span><span id="clue-label"></span><span id="local-weather"></span></div>
+  <div class="vitals"><span class="wolf-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><use href="#wolf-symbol"/></svg></span><div class="hp-shell"><i id="hp-trail"></i><i id="hp-fill"></i><b id="hp-label"></b></div>
+    <button id="medicine" type="button" aria-label="饮用燕子魔药"><i class="potion-bottle"></i><strong id="medicine-count"></strong><kbd>Q</kbd></button></div>
+  <div class="bow-hud"><button id="reload" type="button" aria-label="装填银矢"><span id="bolt-fan"></span><b id="bolts"></b><kbd>R</kbd></button><button id="dash-ring" type="button" aria-label="闪避"><svg viewBox="0 0 40 40"><use href="#rune-symbol"/></svg><kbd>空格</kbd></button></div>
+  <div class="field-actions"><button id="atlas-toggle" type="button"><kbd>Tab</kbd> 探险手札</button></div>
+  <button type="button" id="prompt" class="field-prompt" aria-live="off" hidden></button>
+  <i id="interaction-ripple" aria-hidden="true"></i>
+  <div id="quick-loot" class="quick-loot" hidden></div>
+  <p id="notice" role="status"></p>
+  <div id="touch-controls" aria-label="触屏操作"><div class="dpad">
+    <button data-move="KeyW" aria-label="向北"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#move-symbol"/></svg></button><button data-move="KeyA" aria-label="向西"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#move-symbol"/></svg></button>
+    <button data-move="KeyS" aria-label="向南"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#move-symbol"/></svg></button><button data-move="KeyD" aria-label="向东"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#move-symbol"/></svg></button>
+  </div><div class="touch-action"><button data-action="KeyE">提灯</button><button data-action="KeyF">拾取</button></div></div>
+</section>
+<div id="chapter-banner" class="ink-banner" role="status"></div>
+<div id="region-banner" class="ink-banner region-banner" role="status"></div>
+
+<dialog id="atlas" aria-labelledby="atlas-title">
+  <div class="atlas-spread">
+    <section class="atlas-paper"><h2 id="atlas-title">密林探险图</h2><div class="map-viewport"><canvas id="live-map" aria-label="拖动平移，滚轮缩放，点击放置引路图钉"></canvas><div id="map-tooltip" role="status" hidden></div><div class="map-tools"><button data-map-zoom="-1" aria-label="缩小地图">−</button><output id="map-zoom">1.0×</output><button data-map-zoom="1" aria-label="放大地图">+</button><button id="remove-pin" hidden>拔除图钉</button></div></div><p id="atlas-note"></p></section>
+    <section class="leather">
+      <button id="atlas-close" class="close-button" type="button" aria-label="合上手札">×</button>
+      <h2>炼金行囊 <small id="bag-count"></small></h2>
+      <div id="bag-grid" class="bag-grid"></div>
+      <div id="loot-panel"></div>
+      <div id="atlas-settings"></div>
+      <div class="leave-actions"><button id="discard" type="button" disabled>丢下所选物品</button><button id="retreat" class="secondary" type="button">放弃委托</button></div>
+    </section>
+  </div>
+</dialog>
+<dialog id="summary" aria-labelledby="summary-title"><div class="summary-paper">
+  <p class="chapter-line"><span></span><b>返程手札</b><span></span></p>
+  <div id="verdict" class="verdict"></div><h2 id="summary-title"></h2><p id="summary-reason"></p><div class="return-spread"><canvas id="return-map" aria-label="本局足迹复盘"></canvas><div id="summary-content"></div></div>
+  <button id="return-btn" class="wax-button"><span class="seal" aria-hidden="true"><svg viewBox="0 0 48 48"><use href="#wolf-symbol"/></svg></span>合上返程手札</button>
+</div></dialog>
+<button id="workbench-toggle" type="button" aria-expanded="false" aria-controls="workbench">⚙ 调参工作台</button>
+<aside id="workbench" inert aria-label="调参工作台">
+  <header><h2>调参工作台</h2><button type="button" data-studio-close aria-label="收起工作台">×</button></header>
+  <nav class="studio-presets" aria-label="场景预设"></nav>
+  <div class="studio-fields"></div>
+  <footer><p class="studio-stats" aria-live="off"></p>
+    <div><button type="button" data-studio-copy>复制参数 JSON</button><button type="button" data-studio-save>保存</button><button type="button" data-studio-reset>恢复默认</button></div>
+    <p role="status"></p><textarea hidden aria-label="参数 JSON" readonly></textarea>
+  </footer>
+</aside>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

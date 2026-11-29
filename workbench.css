@@ -1,0 +1,36 @@
+
+#workbench-toggle{position:fixed;right:18px;top:13px;z-index:10;padding:.42rem .61rem;border:1px solid #b88b53;border-radius:3px;
+ background:linear-gradient(#4d3429,#2e211a);box-shadow:inset 0 0 0 1px #82583f88,0 3px 8px #21140f60;color:#f2dcac;font-size:.73rem}
+body:has(#hud.field-ready) #workbench-toggle{top:52px}
+#workbench{position:fixed;top:86px;right:16px;bottom:15px;width:min(362px,calc(100vw - 24px));z-index:12;display:flex;flex-direction:column;
+ background:repeating-linear-gradient(155deg,#b18d6411 0 1px,transparent 1px 4px),radial-gradient(ellipse at 40% 16%,#51392df5,#261a16fa 74%);
+ color:#f0dbb4;border:1px solid #ad8557;border-radius:7px;box-shadow:inset 0 0 0 3px #392619,inset 0 0 0 4px #896143,0 14px 44px #1f120b9c;
+ backdrop-filter:blur(8px);font-size:.82rem;transform:translateX(calc(100% + 34px));opacity:0;visibility:hidden;
+ transition:transform .35s cubic-bezier(.2,.72,.25,1),opacity .28s,visibility .35s}
+#workbench.drawer-open{transform:none;opacity:1;visibility:visible}
+#workbench header,#workbench footer{padding:11px 13px}
+#workbench header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #9b795673}
+#workbench h2{font-size:1.08rem;margin:0;letter-spacing:.12em}
+#workbench button:not(.paper-switch){color:#f1d4a0;background:linear-gradient(#624733,#3f2b23);border:1px solid #a47a50;border-radius:4px;padding:4px 7px;cursor:pointer;font-size:.72rem}
+#workbench button:hover{filter:brightness(1.18)}
+.studio-presets{display:flex;gap:5px;padding:8px 10px 4px}.studio-presets button{flex:1;border-radius:22px!important;white-space:nowrap}
+.studio-fields{overflow:auto;overscroll-behavior:contain;padding:.34rem .65rem .52rem;scrollbar-width:thin;scrollbar-color:#9e7751 transparent}
+.studio-fields details{margin:.38rem 0;color:#f0d7a8;border:1px solid #a6805366;border-radius:4px;background:#301f1790}
+.studio-fields summary{cursor:pointer;padding:.61rem .52rem;list-style:none;font-size:.8rem;letter-spacing:.08em}
+.studio-fields summary::after{content:"";float:right;width:7px;height:7px;border:1px solid #cda871;transform:rotate(45deg);margin:.32em .15rem}
+.studio-fields details[open] summary{color:#f7e5bc;background:#6e4b333c}.studio-fields details[open] summary::after{background:#d5a960}
+.studio-group{padding:.39rem .59rem .58rem;display:grid;gap:.19rem;animation:tray-fold .25s both;transform-origin:50% 0}
+@keyframes tray-fold{from{opacity:.5;transform:scaleY(.87)}}
+.studio-group label{display:grid;grid-template-columns:1.17fr minmax(0,1fr) 2.9rem;gap:.44rem;align-items:center;min-height:28px;font-size:.73rem}
+.studio-group input{appearance:none;-webkit-appearance:none;max-width:100%;margin:0;height:17px;background:transparent;border:0;cursor:ew-resize}
+.studio-group input::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,#b58b53 var(--travel),#4b3428 0);box-shadow:0 1px 0 #17100d,inset 0 -1px #b8905e45}
+.studio-group input::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:11px;height:11px;margin-top:-4px;transform:rotate(45deg);
+ background:linear-gradient(145deg,#f9dda0,#b09257 50%,#6d4c2d);border:1px solid #e2bc7c;box-shadow:1px 1px 3px #140e0b}
+.studio-group input::-moz-range-track{height:4px;background:#8c6c4a}.studio-group input::-moz-range-thumb{width:10px;height:10px;border-radius:2px;transform:rotate(45deg);background:#e0b776;border:1px solid #e4be80}
+.studio-group input:disabled{opacity:.28}.studio-group output{text-align:right;color:#e5c693;font-size:.68rem;font-variant-numeric:tabular-nums}
+#workbench footer{margin-top:auto;border-top:1px solid #9b795673}.studio-stats{margin:0 0 .45rem;color:#a2c8b8;font-size:.74rem;font-variant-numeric:tabular-nums}
+#workbench [role=status]{margin:.27rem 0 0;min-height:1em;font-size:.68rem}
+#workbench textarea{width:100%;height:4em;background:#e7ce9f;color:#543522}
+body.studio-open #journal:not(.departed){opacity:0;pointer-events:none}
+@media(max-width:540px){#workbench-toggle{right:7px;top:9px}body:has(#hud.field-ready) #workbench-toggle{top:40px}#workbench{top:75px;bottom:8px;right:7px}}
+

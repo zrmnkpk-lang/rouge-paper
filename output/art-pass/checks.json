@@ -1,0 +1,15 @@
+{
+  "width": 1440,
+  "height": 900,
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028E0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "fps": 240,
+  "frames": 240,
+  "drawCalls": 34,
+  "triangles": 953888,
+  "shaderErrors": [],
+  "archived": [
+    "contract",
+    "basket",
+    "witch"
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "checks": [
+    "golem commits a charge at the wall",
+    "dodged golem breaks corrugated wall",
+    "breach opens sword-oil cache",
+    "E1 extraction",
+    "contract",
+    "basket",
+    "front shot rejected",
+    "side shot opens A",
+    "A reverses to mill stair",
+    "mill stair elevates traveller",
+    "loft cache",
+    "A returns to bridge",
+    "walk across A",
+    "bell hit",
+    "bell lures patrol",
+    "B shortcut traversed",
+    "exposed brazier lit",
+    "flame still burning before 14 s",
+    "rain extinguishes at 14 s",
+    "porch shelters first flame",
+    "canopy pin unfolds roof",
+    "raised canopy protects second flame",
+    "three-fire resonance unlocks E2",
+    "witch folio and three records",
+    "closed bark door blocks eastward travel",
+    "off-stone sight does not open door",
+    "focus has a duration",
+    "0.9s focus opens hollow",
+    "open bark door permits travel",
+    "hidden cache accessible",
+    "two roots subtract 30%",
+    "purified two-slot drop",
+    "C unfolds",
+    "E2 returns and archives three records",
+    "carried pure heart converts to permanent lantern",
+    "evidence survives reload",
+    "unpurified boss has full health",
+    "direct combat yields ordinary heart",
+    "out-of-order flames do not open gate",
+    "rear canopy tab and E2 bypass",
+    "browser console clean"
+  ],
+  "performanceSamples": {
+    "village1440x900": {
+      "fps": 214.2,
+      "drawCalls": 31,
+      "triangles": 161662
+    },
+    "rain1440x900": {
+      "fps": 223.3,
+      "drawCalls": 29,
+      "triangles": 167600
+    }
+  },
+  "errors": []
+}
