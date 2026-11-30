@@ -1,6 +1,7 @@
 """Export browser assets from the original paper atlases and glTF (requires Pillow)."""
 import json
 import io
+import hashlib
 import re
 import struct
 from pathlib import Path
@@ -9,6 +10,8 @@ from PIL import Image
 
 
 PUBLIC = Path(__file__).resolve().parents[1] / "public"
+PACK_DIRECTORY = PUBLIC / "assets" / "packs"
+PIECE_SIZE = 640 * 1024
 BUILDINGS = {
     "house": r"__house_",
     "village": r"__cottage_a_",
@@ -99,16 +102,28 @@ def only_buildings(source):
 
 
 def pack_assets(name, entries):
-    target = PUBLIC / "assets" / f"{name}.bin"
-    target.parent.mkdir(exist_ok=True)
     manifest = json.dumps([(path, len(data), mime) for path, data, mime in entries],
                           separators=(",", ":")).encode()
-    with target.open("wb") as pack:
-        pack.write(struct.pack("<I", len(manifest)))
-        pack.write(manifest)
-        for _, data, _ in entries:
-            pack.write(data)
-    print(f"{target.name}: {target.stat().st_size:,} bytes")
+    packed = b"".join([struct.pack("<I", len(manifest)), manifest, *(data for _, data, _ in entries)])
+    return pack_pieces(name, packed)
+
+
+def pack_pieces(name, packed):
+    PACK_DIRECTORY.mkdir(parents=True, exist_ok=True)
+    files = []
+    for offset in range(0, len(packed), PIECE_SIZE):
+        piece = packed[offset:offset + PIECE_SIZE]
+        digest = hashlib.sha256(piece).hexdigest()[:16]
+        target = PACK_DIRECTORY / f"{name}-{offset // PIECE_SIZE}-{digest}.bin"
+        target.write_bytes(piece)
+        files.append([target.name, len(piece)])
+    print(f"{name}: {len(packed):,} bytes across {len(files)} files")
+    return files
+
+
+def write_pack_index(packs):
+    target = PUBLIC.parent / "web-asset-files.json"
+    target.write_text(json.dumps(packs, indent=2) + "\n", encoding="utf-8")
 
 
 def web_texture(path, limit=None, quality=91):
@@ -128,7 +143,7 @@ def atlas_entries(names, limit=None):
 
 
 if __name__ == "__main__":
-    pack_assets("journal-art", list(atlas_entries(["witcher_creatures", "witcher_hero", "witcher_icons"])))
+    journal = pack_assets("journal-art", list(atlas_entries(["witcher_creatures", "witcher_hero", "witcher_icons"])))
     scene = list(atlas_entries(["animals", "game_icons", "witcher_fx", "witcher_mechanisms"], 1536))
     scene.append(("models/weald-buildings.glb", only_buildings(PUBLIC / "models/tiles.glb"), "model/gltf-binary"))
     scene.append(web_texture("textures/art/atlas.webp", 2048))
@@ -136,4 +151,4 @@ if __name__ == "__main__":
     scene.append((atlas_meta, (PUBLIC / atlas_meta).read_bytes(), "application/json"))
     for name in ["card_albedo.png", "card_normal.jpg", "page_albedo.png", "page_normal.jpg", "paper_rough.png"]:
         scene.append(web_texture(f"textures/paper/{name}", 512, 88))
-    pack_assets("weald-scene-v2", scene)
+    write_pack_index({"journal-art": journal, "weald-scene": pack_assets("weald-scene", scene)})

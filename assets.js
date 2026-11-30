@@ -1,9 +1,12 @@
+import packFiles from './web-asset-files.json';
+
 const journalEntries=new Set(['witcher_creatures','witcher_hero','witcher_icons']
   .flatMap(name=>['png','json'].map(ext=>'textures/art/'+name+'.'+ext)));
 const packs=new Map(), images=new Map(), pendingImages=new Map(), metadata=new Map();
 const decoder=new TextDecoder();
-const scenePack='weald-scene-v2';
+const scenePack='weald-scene';
 const downloads=new Map();
+const cachedPieces=new Map();
 
 export function sceneDownloadProgress(){
   const progress=[...downloads.values()];
@@ -15,40 +18,59 @@ export function sceneDownloadProgress(){
   };
 }
 
-async function fetchPack(name){
+async function readPiece(name,target,onProgress){
   const transport=new AbortController();
-  const progress={bytes:0,total:0,done:false};
-  downloads.set(name,progress);
   let deadline;
   function watchProgress(){
     clearTimeout(deadline);
     deadline=setTimeout(()=>transport.abort(new Error(`${name}: download stalled`)),60_000);
   }
-  let bytes;
   try{
     watchProgress();
-    const response=await fetch(import.meta.env.BASE_URL+'assets/'+name+'.bin',{signal:transport.signal});
+    const response=await fetch(import.meta.env.BASE_URL+'assets/packs/'+name,{signal:transport.signal,cache:'force-cache'});
     if(!response.ok)throw new Error(`${name}: HTTP ${response.status}`);
-    progress.total=Number(response.headers.get('Content-Length'));
-    const chunks=[];
     let size=0;
     const stream=response.body.getReader();
     while(true){
       const {value,done}=await stream.read();
       if(done)break;
       watchProgress();
-      chunks.push(value);
+      target.set(value,size);
       size+=value.length;
-      progress.bytes=size;
+      onProgress(size);
     }
-    bytes=new Uint8Array(size);
-    let copied=0;
-    for(const chunk of chunks){
-      bytes.set(chunk,copied);
-      copied+=chunk.length;
-    }
+    if(size!==target.length)throw new Error(`${name}: incomplete asset file`);
   }finally{
     clearTimeout(deadline);
+  }
+}
+
+async function loadPiece(name,target,onProgress){
+  if(cachedPieces.has(name)){
+    target.set(cachedPieces.get(name));
+    onProgress(target.length);
+    return;
+  }
+  for(let attempt=0;attempt<3;attempt++){
+    try{
+      await readPiece(name,target,onProgress);
+      cachedPieces.set(name,target.slice());
+      return;
+    }catch(error){
+      if(attempt===2)throw error;
+    }
+  }
+}
+
+async function fetchPack(name){
+  const parts=packFiles[name];
+  const progress={bytes:0,total:parts.reduce((sum,[,size])=>sum+size,0),done:false};
+  downloads.set(name,progress);
+  const bytes=new Uint8Array(progress.total);
+  let cursor=0;
+  for(const [file,size] of parts){
+    await loadPiece(file,bytes.subarray(cursor,cursor+size),loaded=>{progress.bytes=cursor+loaded;});
+    cursor+=size;
   }
   const manifestEnd=4+new DataView(bytes.buffer).getUint32(0,true);
   const entries=JSON.parse(decoder.decode(bytes.subarray(4,manifestEnd)));
@@ -59,8 +81,8 @@ async function fetchPack(name){
     result.set(key,{bytes:bytes.subarray(offset,offset+size),type});
     offset+=size;
   }
-  progress.total=progress.bytes;
   progress.done=true;
+  for(const [file] of parts)cachedPieces.delete(file);
   return result;
 }
 function loadPack(name){
