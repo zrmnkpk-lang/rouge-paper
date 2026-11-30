@@ -9,6 +9,12 @@ body:has(.journal-screen:not(.launching,.departed)):not(.studio-open) #world{fil
 .journal-screen{position:fixed;inset:0;display:grid;place-items:center;overflow:auto;padding:54px 63px 34px 30px;
  perspective:1550px;background:radial-gradient(ellipse at 52% 29%,#36231a04 25%,#1d110ddb 100%),linear-gradient(5deg,#2b1b16f5 0%,#24151166 23%,transparent 55%);transition:opacity .62s}
 .journal-screen::before{content:"";pointer-events:none;position:fixed;inset:43% 0 0;opacity:.22;background:repeating-linear-gradient(172deg,#84523341 0 1px,transparent 1px 4px,#3b21176e 4px 5px,transparent 5px 11px);mask-image:linear-gradient(transparent,#000)}
+body:not(.world-ready) #world{visibility:hidden}
+body:not(.world-ready) .journal-screen{background:linear-gradient(#24151163,#241511ce),url('/textures/art/title_cover_desktop.webp') center/cover no-repeat,#241511}
+@media(max-width:700px){body:not(.world-ready) .journal-screen{background-image:linear-gradient(#24151163,#241511ce),url('/textures/art/title_cover_mobile.webp')}}
+.scene-loading{display:flex;gap:.6rem;align-items:center;color:#713528;width:100%;font-size:.77rem}
+.scene-loading p{margin:0 0 .4rem}.scene-loading p:empty{display:none}
+.scene-loading button{padding:.2rem .48rem;background:#ead4a7;border:1px solid #976844;border-radius:3px;margin:0 0 .4rem}
 .ledger{position:relative;display:grid;grid-template-columns:.94fr 1.06fr;width:min(1130px,100%);isolation:isolate;padding:11px;
  border:2px solid #a67748;border-radius:17px 13px 17px 13px;background:#39231d;
  box-shadow:0 6px 0 #160f10,0 15px 0 -4px #3e231a,0 34px 65px #120908d0,0 0 0 5px #211510,0 0 0 7px #6f4e31;

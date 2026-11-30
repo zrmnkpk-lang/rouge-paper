@@ -5,9 +5,8 @@ import { beam, box, card, merge, stone } from './card-models.js';
 
 import { createPaperMaterial } from './paper-render.js';
 
-export function randomSource(seed) {
-  return () => ((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
-}
+import { randomSource } from './random-source.js';
+export { randomSource } from './random-source.js';
 
 
 function groundPrint() {

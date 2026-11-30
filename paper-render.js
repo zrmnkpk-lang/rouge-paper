@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {loadedImage} from './assets.js';
 
 const screenVertex = /* glsl */ `
 varying vec2 vUv;
@@ -19,15 +20,14 @@ float focusAt(float z,vec2 p) {
 }
 vec3 colorAt(vec2 p) { return texture2D(tScene,p).rgb; }`;
 
-const loader = new T.TextureLoader();
 const cache = new Map();
-export const assetURL = name => import.meta.env.BASE_URL + name;
 export function texture(name, srgb=false, repeat=false) {
   if (!cache.has(name)) {
-    const t=loader.load(assetURL(name));
+    const t=new T.Texture(loadedImage(name));
     if(srgb)t.colorSpace=T.SRGBColorSpace;
     if(repeat)t.wrapS=t.wrapT=T.RepeatWrapping;
     t.anisotropy=4;
+    t.needsUpdate=true;
     cache.set(name,t);
   }
   return cache.get(name);

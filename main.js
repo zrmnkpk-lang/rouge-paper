@@ -13,12 +13,11 @@ import { createShipStorage } from './ship-storage.js';
 import { PLAYER_RADIUS, abandonRun, createExtractionRun, dropBagItem, emitNoise, extractionMovement,
   extractionSummary, interact, lootContainerItem, pushNotice, selectInteractable, startExtractionDash,
   startReload, swapContainerItem, updateExtraction, useMedpatch } from './extraction.js';
-import { createWealdView } from './weald-view.js';
 import { createUI } from './weald-ui.js';
 import { inkCell, revealInk } from './atlas.js';
 
 const canvas=document.querySelector('#world');
-const [view]=await Promise.all([createWealdView(canvas),loadJournalArt()]);
+let view=null;
 const storage=createShipStorage();
 const keys=new Set();
 const stepSeconds=1/60;
@@ -48,12 +47,12 @@ function startView(preview,bag=[],runId) {
   waypoint=null;route=[{x:player.x,z:player.z}];
   time=0;hudAt=0; weapon=freshWeapon(); explored=new Set();lastCell='';movedAt=-10;
   keys.clear();pointer=null;pressing=false;
-  view.cameraFollow(player,1);
+  view?.cameraFollow(player,1);
 }
 startView(true);
 const ui=createUI(storage,{
   start(loadout) {
-    if(mode!=='journal') return;
+    if(mode!=='journal'||!view) return;
     const result=storage.beginExpedition(loadout);
     if(result.reason) return result;
     unlockPaperAudio();
@@ -85,7 +84,6 @@ const ui=createUI(storage,{
       lootContainerItem(run,player,run.openContainerId,uid);
   },
 });
-document.querySelector('#start-btn').disabled=false;
 const dirs={KeyW:[0,-1],ArrowUp:[0,-1],KeyS:[0,1],ArrowDown:[0,1],KeyA:[-1,0],ArrowLeft:[-1,0],KeyD:[1,0],ArrowRight:[1,0]};
 function direction() {
   let x=0,z=0;
@@ -173,7 +171,7 @@ document.querySelectorAll('[data-move]').forEach(button=>{
 });
 document.querySelectorAll('[data-action]').forEach(button=>button.onclick=()=>action(button.dataset.action));
 function aimAtPointer() {
-  return pointer?view.aim(pointer.x,pointer.y,run,player):null;
+  return pointer?view?.aim(pointer.x,pointer.y,run,player):null;
 }
 function shoot() {
   if(run.scan) return;
@@ -231,6 +229,7 @@ function step() {
   if(time>=hudAt) {hudAt=time+.075;updateHUD();}
 }
 function render(dt,blend=1) {
+  if(!view)return;
   const launch=mode==='launch'?Math.min(1,visualTime-launchAt):null;
   if(launch===1)arrive();
   const journal=mode==='journal'&&!studio.isOpen();
@@ -284,15 +283,51 @@ window.render_game_to_text=()=>JSON.stringify({
   puzzles:{millFace:run.puzzles.millFace,pins:[...run.puzzles.pinsBroken],shelters:[...run.puzzles.sheltersOpen],totem:run.puzzles.totemUnlocked,
     bells:[...run.puzzles.bells.keys()],roots:[...run.puzzles.severedRoots],wall:run.puzzles.brokenWalls.size,ritual:run.puzzles.ritualCompleted,
     timers:Object.fromEntries(run.puzzles.brazierTimers),bossMax:run.enemies.find(e=>e.isBoss)?.maxHp,
-    targets:run.shotProps.filter(t=>targetAvailable(t,run)&&Math.hypot(player.x-t.x,player.z-t.z)<23&&(!bookVision.folding||inVision(player,t))).map(t=>({id:t.id,screen:view.project(t.x,t.worldY,t.z)}))},
+    targets:run.shotProps.filter(t=>targetAvailable(t,run)&&Math.hypot(player.x-t.x,player.z-t.z)<23&&(!bookVision.folding||inVision(player,t))).map(t=>({id:t.id,screen:view?.project(t.x,t.worldY,t.z)}))},
   tracking:run.sightUntil>run.elapsed, scan:run.scan?.id, nearby:selectInteractable(run,player)?.id, evacuating:run.evac?.beaconId,
   outcome:run.outcome, container:run.openContainerId, explored:explored.size, atlas:ui.isMapOpen(),
   waypoint, routePoints:route.length, bookVision:{...bookVision},
   seenEnemies:run.enemies.filter(e=>e.active&&e.hp>0&&inVision(player,e)).map(e=>({
-    id:e.id,hp:e.hp,state:e.aiState,x:e.x,z:e.z,screen:view.project(e.x,surfaceHeight(e.x,e.z)+e.elevation,e.z),
+    id:e.id,hp:e.hp,state:e.aiState,x:e.x,z:e.z,screen:view?.project(e.x,surfaceHeight(e.x,e.z)+e.elevation,e.z),
   })),
   fpsSamples:benchmark.length,
   fps:benchmark.length?+(benchmark.length/benchmark.reduce((a,b)=>a+b)).toFixed(1):null,
-  drawCalls:view.renderer.info.render.calls, triangles:view.renderer.info.render.triangles,
+  drawCalls:view?.renderer.info.render.calls??0, triangles:view?.renderer.info.render.triangles??0,
   paperCards, lifeDrawCalls:2, storageError:storage.getStorageError(),
 });
+
+const sceneStatus=document.querySelector('#scene-status');
+const sceneRetry=document.querySelector('#scene-retry');
+let preparingScene=false;
+let sceneModuleFailed=false;
+async function prepareScene(){
+  if(preparingScene||view)return;
+  preparingScene=true;
+  sceneRetry.hidden=true;
+  sceneStatus.textContent='正在准备村庄，可先浏览手札。';
+  void loadJournalArt(name=>ui.refreshArt(name));
+  try{
+    sceneModuleFailed=true;
+    const {createWealdView}=await import('./weald-view.js');
+    sceneModuleFailed=false;
+    view=await createWealdView(canvas);
+    view.cameraFollow(player,1);
+    render(0);
+    document.body.classList.add('world-ready');
+    document.querySelector('#start-btn').disabled=false;
+    sceneStatus.textContent='';
+  }catch(error){
+    view?.renderer.dispose();
+    view=null;
+    console.error('Scene loading failed',error);
+    sceneStatus.textContent=sceneModuleFailed?'场景程序下载中断，请重新加载。':'场景加载中断，请重试。';
+    sceneRetry.hidden=false;
+  }finally{
+    preparingScene=false;
+  }
+}
+sceneRetry.addEventListener('click',()=>{
+  if(sceneModuleFailed)location.reload();
+  else void prepareScene();
+});
+void prepareScene();

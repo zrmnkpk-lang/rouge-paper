@@ -243,6 +243,17 @@ export function createUI(storage,actions){
   const fan=[...$('bolt-fan').children];
 
   return {
+    refreshArt(name){
+      if(name==='witcher_icons'){
+        drawAtlas($('brief-map'),{brief:true});
+        inventoryState=quickState='';
+      }
+      if(!journal.inert&&(name==='witcher_icons'||(name==='witcher_creatures'&&sheet==='beasts')||(name==='witcher_hero'&&sheet==='settings'))){
+        const scroll=content.scrollTop;
+        renderJournal();
+        content.scrollTop=scroll;
+      }
+    },
     launch(){
       mapArt.reset();visited.clear();quickState='';promptTarget=quickTarget=rippleTarget=null;channel=null;previousHp=null;lastMag=-1;medicineCount=-1;
       hud.hidden=false;hud.classList.remove('field-ready');journal.inert=true;journal.classList.remove('return-open');

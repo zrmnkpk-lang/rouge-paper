@@ -1,5 +1,6 @@
 import * as T from 'three';
-import { texture, assetURL } from './paper-render.js';
+import { texture } from './paper-render.js';
+import { loadJSON } from './assets.js';
 import { randomSource } from './weald-terrain.js';
 import { bookVision, foldFraction } from './book-vision.js';
 import { MAP,mapWidth,mapDepth,marsh,river,tideWaterHeight,sites,zones,trails, heightAt, surfaceHeight, rainStrength, rainRoof, isRiver, millGap } from './rift-map.js';
@@ -52,8 +53,7 @@ function bellFrightens(run,bird){
 }
 
 export async function createLife(scene,chimneys) {
-  const art=await (await fetch(assetURL('textures/art/atlas.json'))).json();
-  const fxMeta=await (await fetch(assetURL('textures/art/witcher_fx.json'))).json();
+  const [art,fxMeta]=await Promise.all([loadJSON('textures/art/atlas.json'),loadJSON('textures/art/witcher_fx.json')]);
   const fxArt=texture('textures/art/witcher_fx.png',true);
   const fxUV=['fx_crow_flap_a','fx_crow_flap_b','fx_rain_ring'].map(key=>{
     const {x,y,w,h}=fxMeta.frames[key],[W,H]=fxMeta.size;

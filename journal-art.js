@@ -1,4 +1,4 @@
-import {assetURL} from './paper-render.js';
+import {loadImage,loadJSON} from './assets.js';
 
 const directory='textures/art/';
 const itemFrames={medpatch:'item_swallow',ammo:'item_bolts',scancoil:'item_incense',biosample:'item_herb_bundle',
@@ -6,15 +6,16 @@ const itemFrames={medpatch:'item_swallow',ammo:'item_bolts',scancoil:'item_incen
 const beastFrames={skitter:'skitter_idle',prism:'prism_idle',shell:'shell_walk',barghest:'barghest_run_a',boss:'boss_idle'};
 const art={};
 
-export async function loadJournalArt(){
-  await Promise.all(['witcher_icons','witcher_creatures','witcher_hero'].map(async name=>{
-    const image=new Image();
-    image.src=assetURL(directory+name+'.png');
-    const [meta]=await Promise.all([fetch(assetURL(directory+name+'.json')).then(r=>r.json()),image.decode()]);
+export async function loadJournalArt(onLoad){
+  return Promise.allSettled(['witcher_icons','witcher_creatures','witcher_hero'].map(async name=>{
+    if(art[name])return;
+    const [image,meta]=await Promise.all([loadImage(directory+name+'.png'),loadJSON(directory+name+'.json')]);
     art[name]={image,frames:meta.frames};
+    onLoad(name);
   }));
 }
 export function inkStamp(c,id,x,y,h){
+  if(!art.witcher_icons)return;
   const {image,frames}=art.witcher_icons;
   const f=frames[id];
   if(!f)return;
@@ -22,6 +23,7 @@ export function inkStamp(c,id,x,y,h){
   c.drawImage(image,f.x,f.y,f.w,f.h,x-w/2,y-h/2,w,h);
 }
 function clip(name,id,size){
+  if(!art[name])return '';
   const {image,frames}=art[name], f=frames[id];
   if(!f)return '';
   const k=size/Math.max(f.w,f.h);

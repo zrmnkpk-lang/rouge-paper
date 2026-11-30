@@ -2,18 +2,15 @@ import { bookVision, foldFraction, heroHeight, inVision, paperWind, plantGrowth 
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { stockMaterial, texture, assetURL } from './paper-render.js';
+import { stockMaterial, texture } from './paper-render.js';
+import { loadBytes,loadJSON } from './assets.js';
 import { MAP, WEALD, sites, clues, lamps, animals as denizens, marsh, river, streamCenter, villageArea, treeHeight, treeRank, treeGrowth, buildings, villageTrees, trees, heightAt, surfaceHeight, trailDistance, canStand, puzzleNodes, braziers } from './rift-map.js';
 import { randomSource } from './weald-terrain.js';
 
 const artPath='textures/art/';
 const yaw=.36;
 const halfTurn=Math.PI/2;
-const json=async name=>{
-  const result=await fetch(assetURL(artPath+name+'.json'));
-  if(!result.ok)throw new Error('缺少插画坐标 '+name);
-  return result.json();
-};
+const json=name=>loadJSON(artPath+name+'.json');
 const transform=new T.Object3D();
 const ease=(old,n,dt)=>T.MathUtils.lerp(old,n,dt===0?1:1-Math.exp(-dt*11));
 
@@ -138,9 +135,13 @@ function installBuildings(scene,tiles) {
   return (player,night)=>{reader.value.set(player.x,player.z);foldRange.value.set(bookVision.radius-bookVision.foldBand,bookVision.radius);foldEnabled.value=+bookVision.folding;windowMat.emissiveIntensity=1.05+night*3.2;};
 }
 
-export async function createIllustratedWorld(scene) {
-  const [tiles,atlas,fauna,creatures,mechanisms,icons,hero,effects]=await Promise.all([
-    new GLTFLoader().loadAsync(assetURL('models/tiles.glb')),json('atlas'),json('animals'),json('witcher_creatures'),json('witcher_mechanisms'),json('game_icons'),json('witcher_hero'),json('witcher_fx')]);
+export function loadIllustratedWorld(){
+  return Promise.all([
+    loadBytes('models/weald-buildings.glb').then(bytes=>new GLTFLoader().parseAsync(bytes,'')),json('atlas'),json('animals'),json('witcher_creatures'),json('witcher_mechanisms'),json('game_icons'),json('witcher_hero'),json('witcher_fx')]);
+}
+
+export function createIllustratedWorld(scene,worldArt) {
+  const [tiles,atlas,fauna,creatures,mechanisms,icons,hero,effects]=worldArt;
   const windows=installBuildings(scene,tiles.scene);
   const landscape=cardBatch(scene,'atlas.webp',atlas.size,28000);
   const animals=cardBatch(scene,'animals.png',fauna.size,40);

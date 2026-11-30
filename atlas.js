@@ -1,6 +1,6 @@
 import {inkStamp} from './journal-art.js';
 import { MAP, mapWidth, mapDepth, mapCenter, river, cuts, fixedDecks, hollowRim, sites, villageArea, trails, buildings, puzzleNodes, trees, folds, foldUsable, braziers, zones, WEALD, clues, streamCenter } from './rift-map.js';
-import { randomSource } from './weald-terrain.js';
+import { randomSource } from './random-source.js';
 
 const width=660,height=600,scale=Math.min((width-92)/mapWidth,(height-118)/mapDepth);
 export const inkCellSize=3;

@@ -32,8 +32,12 @@
         <button type="button" disabled data-sheet="beasts" aria-pressed="false">魔物图鉴</button>
         <button type="button" disabled data-sheet="settings" aria-pressed="false">视效设置</button>
       </nav>
-      <div id="journal-content" class="journal-content"></div>
+      <div id="journal-content" class="journal-content"><h2>鸦栖村与低语密林</h2><p>正在打开猎魔手札。</p></div>
       <div id="journal-status" role="status"></div>
+      <div class="scene-loading">
+        <p id="scene-status" role="status">正在准备村庄，可先浏览手札。</p>
+        <button type="button" id="scene-retry" hidden>重试加载</button>
+      </div>
       <button id="start-btn" disabled class="wax-button"><span class="seal" aria-hidden="true"><svg viewBox="0 0 48 48"><use href="#wolf-symbol"/></svg></span>携提灯入村</button>
     </section>
   </div>

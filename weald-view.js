@@ -3,7 +3,8 @@ import * as T from 'three';
 import { box, card, stone, beam, merge, place, diamond } from './card-models.js';
 import { createPaperMaterial, createPaperRender } from './paper-render.js';
 import { buildTerrain, randomSource } from './weald-terrain.js';
-import { createIllustratedWorld } from './illustrated-world.js';
+import { createIllustratedWorld,loadIllustratedWorld } from './illustrated-world.js';
+import { loadImage } from './assets.js';
 import { createLife } from './weald-life.js';
 import { WEALD, mapCenter, buildings, lamps, sites, fixedDecks, hollowRim, foldById, puzzleNodes, targetAvailable, trails, braziers, clues, folds, heightAt, surfaceHeight, trailDistance, millGap, northGorge, canStand } from './rift-map.js';
 
@@ -245,6 +246,16 @@ function createStatic(scene,paper,glow) {
 }
 
 export async function createWealdView(canvas) {
+  const [worldArt]=await Promise.all([
+    loadIllustratedWorld(),
+    Promise.all([
+      'textures/paper/card_normal.jpg','textures/paper/card_albedo.png',
+      'textures/paper/page_normal.jpg','textures/paper/page_albedo.png','textures/paper/paper_rough.png',
+      'textures/art/atlas.webp','textures/art/animals.png','textures/art/witcher_hero.png',
+      'textures/art/witcher_fx.png','textures/art/witcher_creatures.png','textures/art/game_icons.png',
+      'textures/art/witcher_mechanisms.png',
+    ].map(loadImage)),
+  ]);
   const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',alpha:false});
   renderer.toneMapping=T.ACESFilmicToneMapping;
   renderer.toneMappingExposure=1.03;
@@ -266,7 +277,7 @@ export async function createWealdView(canvas) {
   const paper=createPaperMaterial(), glow=createPaperMaterial({glow:true});
   const terrain=buildTerrain(scene,paper);
   const art=createStatic(scene,paper,glow);
-  const illustrated=await createIllustratedWorld(scene);
+  const illustrated=createIllustratedWorld(scene,worldArt);
   const life=await createLife(scene,art.chimneys);
   const post=createPaperRender(renderer,scene,camera);
   const folder=Object.fromEntries(folds.map(f=>{
