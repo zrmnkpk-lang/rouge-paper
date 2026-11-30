@@ -1,5 +1,6 @@
 """Export browser assets from the original paper atlases and glTF (requires Pillow)."""
 import json
+import io
 import re
 import struct
 from pathlib import Path
@@ -18,7 +19,7 @@ BUILDINGS = {
 }
 
 
-def only_buildings(source, target):
+def only_buildings(source):
     original = source.read_bytes()
     magic, version, _, json_size, json_type = struct.unpack_from("<5I", original)
     if (magic, version, json_type) != (0x46546C67, 2, 0x4E4F534A):
@@ -93,18 +94,45 @@ def only_buildings(source, target):
     manifest = json.dumps(output, separators=(",", ":")).encode()
     manifest += b" " * (-len(manifest) % 4)
     total = 28 + len(manifest) + len(binary)
-    target.write_bytes(struct.pack("<5I", magic, version, total, len(manifest), json_type) +
-                       manifest + struct.pack("<2I", len(binary), 0x004E4942) + binary)
+    return (struct.pack("<5I", magic, version, total, len(manifest), json_type) +
+            manifest + struct.pack("<2I", len(binary), 0x004E4942) + binary)
+
+
+def pack_assets(name, entries):
+    target = PUBLIC / "assets" / f"{name}.bin"
+    target.parent.mkdir(exist_ok=True)
+    manifest = json.dumps([(path, len(data), mime) for path, data, mime in entries],
+                          separators=(",", ":")).encode()
+    with target.open("wb") as pack:
+        pack.write(struct.pack("<I", len(manifest)))
+        pack.write(manifest)
+        for _, data, _ in entries:
+            pack.write(data)
+    print(f"{target.name}: {target.stat().st_size:,} bytes")
+
+
+def atlas_entries(names):
+    for name in names:
+        path = f"textures/art/{name}"
+        with Image.open(PUBLIC / f"{path}.png") as image:
+            saved = io.BytesIO()
+            image.save(saved, format="WEBP", quality=91, alpha_quality=100, method=6, exact=True)
+        yield f"{path}.png", saved.getvalue(), "image/webp"
+        yield f"{path}.json", (PUBLIC / f"{path}.json").read_bytes(), "application/json"
 
 
 if __name__ == "__main__":
-    art = PUBLIC / "textures/art"
-    for source in sorted(art.glob("*.png")):
-        target = source.with_suffix(".webp")
-        with Image.open(source) as image:
-            image.save(target, format="WEBP", quality=91, alpha_quality=100, method=6, exact=True)
-        print(f"{target.name}: {source.stat().st_size:,} -> {target.stat().st_size:,} bytes")
-    model = PUBLIC / "models/tiles.glb"
-    target = model.with_name("weald-buildings.glb")
-    only_buildings(model, target)
-    print(f"{target.name}: {model.stat().st_size:,} -> {target.stat().st_size:,} bytes")
+    pack_assets("journal-art", list(atlas_entries(["witcher_creatures", "witcher_hero", "witcher_icons"])))
+    scene = list(atlas_entries(["animals", "game_icons", "witcher_fx", "witcher_mechanisms"]))
+    scene.append(("models/weald-buildings.glb", only_buildings(PUBLIC / "models/tiles.glb"), "model/gltf-binary"))
+    for path, mime in [
+        ("textures/art/atlas.webp", "image/webp"),
+        ("textures/art/atlas.json", "application/json"),
+        ("textures/paper/card_albedo.png", "image/png"),
+        ("textures/paper/card_normal.jpg", "image/jpeg"),
+        ("textures/paper/page_albedo.png", "image/png"),
+        ("textures/paper/page_normal.jpg", "image/jpeg"),
+        ("textures/paper/paper_rough.png", "image/png"),
+    ]:
+        scene.append((path, (PUBLIC / path).read_bytes(), mime))
+    pack_assets("weald-scene", scene)

@@ -2,15 +2,7 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   build: {
-    rolldownOptions: {
-      output: {
-        codeSplitting: {
-          groups: [
-            { name: 'three-core', test: /[\\/]three[\\/]build[\\/]three\.core\.js$/ },
-            { name: 'three-renderer', test: /[\\/]three[\\/]build[\\/]three\.module\.js$/ },
-          ],
-        },
-      },
-    },
+    // Keep Three.js in the deferred scene chunk so entering the scene needs one script request.
+    chunkSizeWarningLimit: 750,
   },
 });

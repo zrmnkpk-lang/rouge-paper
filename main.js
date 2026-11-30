@@ -1,4 +1,5 @@
 import {bookVision,inVision} from './book-vision.js';
+import {prepareSceneAssets} from './assets.js';
 import {loadJournalArt} from './journal-art.js';
 import {unlockPaperAudio,paperSound} from './paper-sound.js';
 import {hitPuzzle} from './weald-puzzles.js';
@@ -305,11 +306,15 @@ async function prepareScene(){
   preparingScene=true;
   sceneRetry.hidden=true;
   sceneStatus.textContent='正在准备村庄，可先浏览手札。';
+  const slowNotice=setTimeout(()=>{sceneStatus.textContent='场景仍在下载，手札可以继续翻阅。';},9000);
   void loadJournalArt(name=>ui.refreshArt(name));
   try{
-    sceneModuleFailed=true;
-    const {createWealdView}=await import('./weald-view.js');
     sceneModuleFailed=false;
+    const module=import('./weald-view.js').catch(error=>{
+      sceneModuleFailed=true;
+      throw error;
+    });
+    const [{createWealdView}]=await Promise.all([module,prepareSceneAssets()]);
     view=await createWealdView(canvas);
     view.cameraFollow(player,1);
     render(0);
@@ -323,6 +328,7 @@ async function prepareScene(){
     sceneStatus.textContent=sceneModuleFailed?'场景程序下载中断，请重新加载。':'场景加载中断，请重试。';
     sceneRetry.hidden=false;
   }finally{
+    clearTimeout(slowNotice);
     preparingScene=false;
   }
 }
