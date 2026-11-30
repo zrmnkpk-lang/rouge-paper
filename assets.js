@@ -2,11 +2,39 @@ const journalEntries=new Set(['witcher_creatures','witcher_hero','witcher_icons'
   .flatMap(name=>['png','json'].map(ext=>'textures/art/'+name+'.'+ext)));
 const packs=new Map(), images=new Map(), pendingImages=new Map(), metadata=new Map();
 const decoder=new TextDecoder();
+const scenePack='weald-scene-v2';
 
 async function fetchPack(name){
-  const response=await fetch(import.meta.env.BASE_URL+'assets/'+name+'.bin',{signal:AbortSignal.timeout(120_000)});
-  if(!response.ok)throw new Error(`${name}: HTTP ${response.status}`);
-  const bytes=new Uint8Array(await response.arrayBuffer());
+  const transport=new AbortController();
+  let deadline;
+  function watchProgress(){
+    clearTimeout(deadline);
+    deadline=setTimeout(()=>transport.abort(new Error(`${name}: download stalled`)),60_000);
+  }
+  let bytes;
+  try{
+    watchProgress();
+    const response=await fetch(import.meta.env.BASE_URL+'assets/'+name+'.bin',{signal:transport.signal});
+    if(!response.ok)throw new Error(`${name}: HTTP ${response.status}`);
+    const chunks=[];
+    let size=0;
+    const stream=response.body.getReader();
+    while(true){
+      const {value,done}=await stream.read();
+      if(done)break;
+      watchProgress();
+      chunks.push(value);
+      size+=value.length;
+    }
+    bytes=new Uint8Array(size);
+    let copied=0;
+    for(const chunk of chunks){
+      bytes.set(chunk,copied);
+      copied+=chunk.length;
+    }
+  }finally{
+    clearTimeout(deadline);
+  }
   const manifestEnd=4+new DataView(bytes.buffer).getUint32(0,true);
   const entries=JSON.parse(decoder.decode(bytes.subarray(4,manifestEnd)));
   let offset=manifestEnd;
@@ -26,10 +54,10 @@ function loadPack(name){
   return packs.get(name);
 }
 export function prepareSceneAssets(){
-  return Promise.all([loadPack('journal-art'),loadPack('weald-scene')]);
+  return Promise.all([loadPack('journal-art'),loadPack(scenePack)]);
 }
 async function getEntry(name){
-  const pack=await loadPack(journalEntries.has(name)?'journal-art':'weald-scene');
+  const pack=await loadPack(journalEntries.has(name)?'journal-art':scenePack);
   const entry=pack.get(name);
   if(!entry)throw new Error(`${name}: missing asset`);
   return entry;

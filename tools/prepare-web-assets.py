@@ -111,28 +111,29 @@ def pack_assets(name, entries):
     print(f"{target.name}: {target.stat().st_size:,} bytes")
 
 
-def atlas_entries(names):
+def web_texture(path, limit=None, quality=91):
+    with Image.open(PUBLIC / path) as image:
+        if limit:
+            image.thumbnail((limit, limit), Image.Resampling.LANCZOS)
+        saved = io.BytesIO()
+        image.save(saved, format="WEBP", quality=quality, alpha_quality=100, method=6, exact=True)
+    return path, saved.getvalue(), "image/webp"
+
+
+def atlas_entries(names, limit=None):
     for name in names:
         path = f"textures/art/{name}"
-        with Image.open(PUBLIC / f"{path}.png") as image:
-            saved = io.BytesIO()
-            image.save(saved, format="WEBP", quality=91, alpha_quality=100, method=6, exact=True)
-        yield f"{path}.png", saved.getvalue(), "image/webp"
+        yield web_texture(f"{path}.png", limit)
         yield f"{path}.json", (PUBLIC / f"{path}.json").read_bytes(), "application/json"
 
 
 if __name__ == "__main__":
     pack_assets("journal-art", list(atlas_entries(["witcher_creatures", "witcher_hero", "witcher_icons"])))
-    scene = list(atlas_entries(["animals", "game_icons", "witcher_fx", "witcher_mechanisms"]))
+    scene = list(atlas_entries(["animals", "game_icons", "witcher_fx", "witcher_mechanisms"], 1536))
     scene.append(("models/weald-buildings.glb", only_buildings(PUBLIC / "models/tiles.glb"), "model/gltf-binary"))
-    for path, mime in [
-        ("textures/art/atlas.webp", "image/webp"),
-        ("textures/art/atlas.json", "application/json"),
-        ("textures/paper/card_albedo.png", "image/png"),
-        ("textures/paper/card_normal.jpg", "image/jpeg"),
-        ("textures/paper/page_albedo.png", "image/png"),
-        ("textures/paper/page_normal.jpg", "image/jpeg"),
-        ("textures/paper/paper_rough.png", "image/png"),
-    ]:
-        scene.append((path, (PUBLIC / path).read_bytes(), mime))
-    pack_assets("weald-scene", scene)
+    scene.append(web_texture("textures/art/atlas.webp", 2048))
+    atlas_meta = "textures/art/atlas.json"
+    scene.append((atlas_meta, (PUBLIC / atlas_meta).read_bytes(), "application/json"))
+    for name in ["card_albedo.png", "card_normal.jpg", "page_albedo.png", "page_normal.jpg", "paper_rough.png"]:
+        scene.append(web_texture(f"textures/paper/{name}", 512, 88))
+    pack_assets("weald-scene-v2", scene)
