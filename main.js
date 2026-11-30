@@ -1,5 +1,5 @@
 import {bookVision,inVision} from './book-vision.js';
-import {prepareSceneAssets} from './assets.js';
+import {prepareSceneAssets,sceneDownloadProgress} from './assets.js';
 import {loadJournalArt} from './journal-art.js';
 import {unlockPaperAudio,paperSound} from './paper-sound.js';
 import {hitPuzzle} from './weald-puzzles.js';
@@ -301,20 +301,35 @@ const sceneStatus=document.querySelector('#scene-status');
 const sceneRetry=document.querySelector('#scene-retry');
 let preparingScene=false;
 let sceneModuleFailed=false;
+class SceneModuleError extends Error {}
+async function loadSceneModule(){
+  let deadline;
+  try{
+    const timeout=new Promise((_,reject)=>{
+      deadline=setTimeout(()=>reject(new Error('Scene program download stalled')),120_000);
+    });
+    return await Promise.race([import('./weald-view.js'),timeout]);
+  }catch(error){
+    throw new SceneModuleError('Scene program could not start',{cause:error});
+  }finally{
+    clearTimeout(deadline);
+  }
+}
 async function prepareScene(){
   if(preparingScene||view)return;
   preparingScene=true;
   sceneRetry.hidden=true;
   sceneStatus.textContent='正在准备村庄，可先浏览手札。';
-  const slowNotice=setTimeout(()=>{sceneStatus.textContent='场景仍在下载，手札可以继续翻阅。';},9000);
+  const formatSize=bytes=>(bytes/1_000_000).toFixed(1)+' MB';
+  const slowNotice=setInterval(()=>{
+    const {bytes,total,downloaded}=sceneDownloadProgress();
+    const size=bytes?formatSize(bytes)+(total?' / '+formatSize(total):''):'';
+    const message=downloaded?'资源已下载，正在启动场景。':'正在下载场景 '+size;
+    if(sceneStatus.textContent!==message)sceneStatus.textContent=message;
+  },2500);
   void loadJournalArt(name=>ui.refreshArt(name));
   try{
-    sceneModuleFailed=false;
-    const module=import('./weald-view.js').catch(error=>{
-      sceneModuleFailed=true;
-      throw error;
-    });
-    const [{createWealdView}]=await Promise.all([module,prepareSceneAssets()]);
+    const [{createWealdView}]=await Promise.all([loadSceneModule(),prepareSceneAssets()]);
     view=await createWealdView(canvas);
     view.cameraFollow(player,1);
     render(0);
@@ -324,11 +339,12 @@ async function prepareScene(){
   }catch(error){
     view?.renderer.dispose();
     view=null;
+    sceneModuleFailed=error instanceof SceneModuleError;
     console.error('Scene loading failed',error);
     sceneStatus.textContent=sceneModuleFailed?'场景程序下载中断，请重新加载。':'场景加载中断，请重试。';
     sceneRetry.hidden=false;
   }finally{
-    clearTimeout(slowNotice);
+    clearInterval(slowNotice);
     preparingScene=false;
   }
 }

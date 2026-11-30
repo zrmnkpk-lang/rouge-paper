@@ -21,7 +21,7 @@ WASD 移动，左键射击，E 调查，F 拾取，Tab 打开探险手札，F2 �
 
 GitHub 的 `main` 分支触发 Cloudflare Workers Builds。构建命令为 `npm run build`，发布命令为 `npx wrangler deploy`，`wrangler.jsonc` 将 `dist/` 发布到 `rouge-paper` Worker。
 
-首次访问会先打开猎魔手札，同时在后台准备场景。入村按钮在场景可以渲染后启用。网络错误或资源下载超时可在手札内重试。
+首次访问会先打开猎魔手札，同时在后台准备场景。下载较慢时，手札会显示已下载的资源量。入村按钮在场景可以渲染后启用。网络错误或资源下载停滞可在手札内重试。
 
 更新图集、纸纹或 `tiles.glb` 后，使用装有 Pillow 的 Python 运行 `py -3 tools/prepare-web-assets.py`，重新生成手札和场景的两个资源包。资源包内含 WebP 图集和精简建筑模型，Cloudflare 构建时直接使用。
 
