@@ -1,5 +1,7 @@
 # 折纸猎魔录
 
+同仓库还收录了独立游戏 [《折昼残章》在线版](https://zrmnkpk-lang.github.io/rouge-paper/rougework/)。[游戏源码、宣传素材及运行说明](./rougework/README.md)位于 rougework 目录。
+
 《鸦栖村与低语密林》是一款浏览器立体书动作撤离游戏。玩家携提灯入村，在 600 秒内调查失踪案、展开折纸捷径，并从马车或符文石门撤离。
 
 ## 本地运行

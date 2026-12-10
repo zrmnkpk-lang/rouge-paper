@@ -1,0 +1,354 @@
+{
+  "global": {
+    "heroScale": 0.9,
+    "enemyScale": 1.15,
+    "eliteScale": 1.24,
+    "eliteRadiusMul": 1.22,
+    "bossScale": 1.14,
+    "showAllEnemyHp": true,
+    "showEliteHp": true,
+    "showBossOverheadHp": true,
+    "showBossTopHud": true,
+    "cameraZoomMul": 1,
+    "tablePitch": 0.76,
+    "shakeMul": 1,
+    "particleMul": 1,
+    "decalLimit": 36,
+    "masterVolume": 0.58
+  },
+  "rules": {
+    "weaponSlotsAct1": 4,
+    "weaponSlotsAct2": 5,
+    "awakenLevel": 8,
+    "awakenDamageMul": 1.24,
+    "synergyLevel": 6,
+    "startingRerolls": 1,
+    "uncommonChance": 0.03,
+    "xpGainMul": 0.7,
+    "xpBase": 12,
+    "xpLinear": 4,
+    "xpQuad": 0.68,
+    "pickupReachBase": 69,
+    "baseCritChance": 0.087,
+    "critDamageMul": 1.65,
+    "playerHurtInvuln": 0.8,
+    "dashDamageBase": 21,
+    "dashDamagePerLv": 2.5,
+    "comboWindow": 1.85,
+    "wellActivateTime": 16,
+    "wellHealAmount": 25,
+    "arenaAct1X": 1380,
+    "arenaAct1Y": 1060,
+    "arenaAct2X": 1050,
+    "arenaAct2Y": 1430,
+    "enemyHpMul": 1,
+    "enemyDamageMul": 1,
+    "enemySpeedMul": 1,
+    "bossHpMul": 1,
+    "bossDamageMul": 1,
+    "lateEnemyHpMul": 3,
+    "maxEnemiesOnScreen": 55,
+    "masteryPower": 0.08,
+    "masteryTempo": 0.93
+  },
+  "heroes": {
+    "warden": {
+      "hp": 100,
+      "speed": 204,
+      "dash": 2.4,
+      "color": "#d9afff"
+    },
+    "hunter": {
+      "hp": 82,
+      "speed": 232,
+      "dash": 2.12,
+      "color": "#b7f0ff"
+    },
+    "ember": {
+      "hp": 118,
+      "speed": 189,
+      "dash": 2.57,
+      "color": "#ffd294"
+    }
+  },
+  "weapons": {
+    "crescent": {
+      "damageMul": 1,
+      "cooldownMul": 1.2,
+      "areaMul": 1,
+      "extraCount": 0,
+      "color": "#d9afff",
+      "damages": [
+        33,
+        42,
+        49,
+        63,
+        83
+      ]
+    },
+    "spark": {
+      "damageMul": 1,
+      "cooldownMul": 2,
+      "areaMul": 1,
+      "extraCount": 0,
+      "color": "#b7f0ff",
+      "damages": [
+        19,
+        23,
+        26,
+        31,
+        41
+      ]
+    },
+    "halo": {
+      "damageMul": 1,
+      "cooldownMul": 1.5,
+      "areaMul": 1,
+      "extraCount": 0,
+      "color": "#ffd294",
+      "damages": [
+        21,
+        24,
+        33,
+        41,
+        53
+      ],
+      "fireball": {
+        "spawnInterval": 1.5,
+        "lifetime": 5,
+        "startRadius": 30,
+        "radiusMultiplier": 4,
+        "startDamage": 10,
+        "maxDamage": 40,
+        "maxTargets": 5,
+        "hitRadius": 15,
+        "angularSpeed": 3.36,
+        "blastRadius": 64,
+        "blastDamageMul": 1
+      }
+    },
+    "storm": {
+      "damageMul": 1,
+      "cooldownMul": 1,
+      "areaMul": 1,
+      "extraCount": 0,
+      "color": "#91ffe0",
+      "damages": [
+        43,
+        52,
+        58,
+        71,
+        92
+      ]
+    },
+    "nova": {
+      "damageMul": 1,
+      "cooldownMul": 1,
+      "areaMul": 1,
+      "extraCount": 0,
+      "color": "#ffb0d3",
+      "damages": [
+        64,
+        79,
+        88,
+        113,
+        134
+      ]
+    },
+    "frost": {
+      "damageMul": 1,
+      "cooldownMul": 1,
+      "areaMul": 1,
+      "extraCount": 0,
+      "color": "#a7c7ff",
+      "damages": [
+        25,
+        31,
+        44,
+        53,
+        72
+      ]
+    },
+    "skybolt": {
+      "damageMul": 1,
+      "cooldownMul": 1,
+      "areaMul": 1,
+      "extraCount": 0,
+      "color": "#b8caff",
+      "damages": [
+        50,
+        62,
+        66,
+        79,
+        100
+      ]
+    },
+    "gale": {
+      "damageMul": 1,
+      "cooldownMul": 1,
+      "areaMul": 1,
+      "extraCount": 0,
+      "color": "#b0e3f1",
+      "damages": [
+        24,
+        31,
+        37,
+        46,
+        54
+      ]
+    }
+  },
+  "passives": {
+    "edge": 0.1,
+    "heartHp": 22,
+    "heartHeal": 30,
+    "hour": 0.08,
+    "windSpeed": 0.08,
+    "windDash": 0.25,
+    "magnetReach": 35,
+    "magnetHeal": 12,
+    "focusCrit": 0.07,
+    "armorFlat": 2,
+    "reaperHeal": 6,
+    "reaperBaseKills": 21,
+    "slayer": 0.16,
+    "execute": 0.18,
+    "shockDmg": 20,
+    "frostbite": 0.16,
+    "bloodMoonHeal": 3,
+    "brittleSlow": 1.4,
+    "mercyHeal": 28,
+    "mercyDmg": 0.04,
+    "enduranceHp": 8,
+    "enduranceHeal": 18
+  },
+  "enemies": {
+    "wraith": {
+      "hp": 24,
+      "damage": 12,
+      "speed": 75,
+      "r": 13,
+      "xp": 2
+    },
+    "moth": {
+      "hp": 16,
+      "damage": 10,
+      "speed": 111,
+      "r": 12,
+      "xp": 2
+    },
+    "knight": {
+      "hp": 104,
+      "damage": 22,
+      "speed": 50,
+      "r": 20,
+      "xp": 6
+    },
+    "lancer": {
+      "hp": 65,
+      "damage": 18,
+      "speed": 84,
+      "r": 15,
+      "xp": 5
+    },
+    "seer": {
+      "hp": 65,
+      "damage": 16,
+      "speed": 70,
+      "r": 15,
+      "xp": 5
+    },
+    "archer": {
+      "hp": 36,
+      "damage": 12,
+      "speed": 85,
+      "r": 13,
+      "xp": 4
+    },
+    "hound": {
+      "hp": 28,
+      "damage": 13,
+      "speed": 158,
+      "r": 12,
+      "xp": 3
+    },
+    "prism": {
+      "hp": 42,
+      "damage": 14,
+      "speed": 82,
+      "r": 14,
+      "xp": 6
+    },
+    "bastion": {
+      "hp": 87,
+      "damage": 22,
+      "speed": 56,
+      "r": 24,
+      "xp": 8
+    },
+    "boss": {
+      "hp": 15600,
+      "damage": 29,
+      "speed": 87,
+      "r": 43,
+      "xp": 0
+    },
+    "regent": {
+      "hp": 24600,
+      "damage": 32,
+      "speed": 94,
+      "r": 45,
+      "xp": 0
+    }
+  },
+  "stages": {
+    "0": {
+      "health": 1,
+      "healthPerWave": 0.068,
+      "rate": 2.6,
+      "wavesText": "8, 12"
+    },
+    "1": {
+      "health": 1.48,
+      "healthPerWave": 0.11,
+      "rate": 2.85,
+      "wavesText": "14, 19, 23, 28"
+    },
+    "2": {
+      "health": 2.12,
+      "healthPerWave": 0.13,
+      "rate": 3.25,
+      "wavesText": "25, 29, 34, 39, 44, 49"
+    },
+    "3": {
+      "health": 2.77,
+      "healthPerWave": 0,
+      "rate": 0,
+      "wavesText": ""
+    },
+    "4": {
+      "health": 2.6,
+      "healthPerWave": 0.09,
+      "rate": 2.95,
+      "wavesText": "25, 29, 33, 36"
+    },
+    "5": {
+      "health": 2.92,
+      "healthPerWave": 0.1,
+      "rate": 3.18,
+      "wavesText": "29, 33, 37, 41, 44"
+    },
+    "6": {
+      "health": 3.36,
+      "healthPerWave": 0.11,
+      "rate": 3.42,
+      "wavesText": "33, 37, 41, 45, 48, 52"
+    },
+    "7": {
+      "health": 3.91,
+      "healthPerWave": 0,
+      "rate": 0,
+      "wavesText": ""
+    }
+  }
+}
