@@ -1,18 +1,7 @@
 {
-  "name": "alien-explorer",
+  "name": "rouge-paper",
   "private": true,
-  "version": "0.1.0",
-  "type": "module",
-  "description": "Crow’s Rest & the Whispering Weald, a papercraft monster-hunting extraction game",
   "scripts": {
-    "dev": "vite --host 127.0.0.1 --port 5226 --strictPort --base /alien-explorer/",
-    "build": "vite build --base ./",
-    "preview": "vite preview --host 127.0.0.1 --port 4226 --strictPort"
-  },
-  "dependencies": {
-    "three": "^0.187.0"
-  },
-  "devDependencies": {
-    "vite": "^8.3.8"
+    "build": "npm ci --include=dev --prefix ./开发工程 && npm run build --prefix ./开发工程"
   }
 }

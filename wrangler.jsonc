@@ -4,6 +4,6 @@
   "workers_dev": true,
   "preview_urls": false,
   "assets": {
-    "directory": "./dist"
+    "directory": "./开发工程/dist"
   }
 }
