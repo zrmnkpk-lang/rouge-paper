@@ -4,7 +4,11 @@ import {applyBookVision, bookVision, normalizeBookVision} from '../core/book-vis
 const endpoint='/__workbench-config';
 const fileName='workbench.json';
 const pickerTypes=[{description:'调参配置',accept:{'application/json':['.json']}}];
-let savedValues=normalizeBookVision(initialValues);
+const configuredDefaults=normalizeBookVision(initialValues);
+const localPreview=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+export const workbenchUsesBrowserStorage=!localPreview&&['http:','https:'].includes(location.protocol);
+const browserStorageKey=workbenchUsesBrowserStorage?'paper-weald-workbench:'+new URL('.',location.href).pathname:'';
+let savedValues=configuredDefaults;
 let projectWritable=false;
 let chosenFile;
 let writeQueue=Promise.resolve();
@@ -15,8 +19,21 @@ let htmlHandle;
 if(offline){
   try{savedValues=normalizeBookVision(JSON.parse(embeddedConfig.textContent));}
   catch{console.error('无法读取 HTML 内的工作台参数。');}
+}else if(workbenchUsesBrowserStorage){
+  savedValues=normalizeBookVision(readBrowserOverrides(),configuredDefaults);
 }
 applyBookVision(savedValues);
+
+function readBrowserOverrides(){
+  try{return normalizeBookVision(JSON.parse(localStorage.getItem(browserStorageKey)),{});}
+  catch{return {};}
+}
+
+export function saveBrowserSettings(values){
+  const overrides={...readBrowserOverrides(),...normalizeBookVision(values,{})};
+  try{localStorage.setItem(browserStorageKey,JSON.stringify(overrides));}
+  catch{throw new Error('浏览器无法保存参数，可用「导出配置」备份。');}
+}
 
 async function handleStore(mode,operation){
   const database=await new Promise((resolve,reject)=>{
@@ -58,7 +75,7 @@ export const workbenchReady=(async()=>{
     }catch{htmlHandle=undefined;}
     return;
   }
-  if(!['localhost','127.0.0.1','[::1]'].includes(location.hostname)||location.protocol==='file:')return;
+  if(!localPreview||location.protocol==='file:')return;
   try{
     const response=await fetch(endpoint,{cache:'no-store',signal:AbortSignal.timeout(2000)});
     if(!response.ok||!response.headers.get('content-type')?.includes('application/json'))return;
@@ -96,14 +113,24 @@ export function saveProjectSettings(values,force=false){
 
 export async function restoreSavedSettings(){
   await writeQueue;
+  if(workbenchUsesBrowserStorage){
+    try{localStorage.removeItem(browserStorageKey);}
+    catch{throw new Error('浏览器无法清除已保存的参数。');}
+    savedValues=configuredDefaults;
+  }
   applyBookVision(savedValues);
 }
 
 export async function importWorkbenchSettings(file){
-  const imported=JSON.parse(await file.text());
+  const imported=await file.text().then(JSON.parse).catch(()=>null);
   if(!imported||typeof imported!=='object'||Array.isArray(imported)||
     !Object.keys(imported).some(key=>Object.hasOwn(bookVision,key))){
     throw new Error('请选用调参工作台导出的 JSON。');
+  }
+  if(workbenchUsesBrowserStorage){
+    applyBookVision(imported);
+    saveBrowserSettings(imported);
+    return;
   }
   savedValues=normalizeBookVision(imported,savedValues);
   applyBookVision(savedValues);
@@ -143,7 +170,7 @@ export async function writeWorkbenchFile(){
       const handle=await chosenFile.createWritable();
       await handle.write(json);
       await handle.close();
-      savedValues=snapshot;
+      if(!workbenchUsesBrowserStorage)savedValues=snapshot;
       return '已写入 '+chosenFile.name;
     }catch(error){
       if(error.name!=='SecurityError')throw error;

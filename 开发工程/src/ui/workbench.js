@@ -1,7 +1,10 @@
 
 import {applyBookVision,bookVision,controls,observeBookVision} from '../core/book-vision.js';
 import {paperSound,unlockPaperAudio} from '../audio/paper-sound.js';
-import {canWriteProjectSettings, importWorkbenchSettings, restoreSavedSettings, saveProjectSettings, workbenchSaveMessage, writeWorkbenchFile} from './workbench-settings.js';
+import {
+  canWriteProjectSettings, importWorkbenchSettings, restoreSavedSettings, saveBrowserSettings,
+  saveProjectSettings, workbenchSaveMessage, workbenchUsesBrowserStorage, writeWorkbenchFile,
+} from './workbench-settings.js';
 
 const presets=[
   ['微距绘本',{camDistance:15.2,camPitch:37,camYaw:20,camFov:32,dofStrength:1,dofBand:.27,vegDensity:1,villageVegScale:.55,radius:16.5,mistScale:1,autoNight:true,autoRain:true}],
@@ -14,10 +17,20 @@ export function createWorkbench(canvas,releaseInput,beforeOpen,canOpen=()=>true)
   const fields=panel.querySelector('.studio-fields'),status=panel.querySelector('[role=status]');
   const close=panel.querySelector('[data-studio-close]');
   const save=panel.querySelector('[data-studio-save]'),load=panel.querySelector('[data-studio-import]');
-  const fileInput=panel.querySelector('[data-studio-file]');
+  const reset=panel.querySelector('[data-studio-reset]'),fileInput=panel.querySelector('[data-studio-file]');
+  if(workbenchUsesBrowserStorage){
+    save.textContent='导出配置';
+    reset.textContent='恢复默认';
+    status.textContent='参数会自动保存在当前浏览器。';
+  }
   const inputs=new Map(), units=new Map();
   let wheelSave;
   function saveChange(values){
+    if(workbenchUsesBrowserStorage){
+      try{saveBrowserSettings(values);status.textContent='已保存在当前浏览器。';}
+      catch(error){status.textContent=error.message;}
+      return;
+    }
     if(!canWriteProjectSettings()){
       status.textContent=location.protocol==='file:'?'点「保存」选择当前 HTML 并允许写入。':'正在预览，点「保存」写入配置文件。';
       return;
@@ -110,17 +123,22 @@ export function createWorkbench(canvas,releaseInput,beforeOpen,canOpen=()=>true)
     catch(error){status.textContent=error.name==='AbortError'?'已取消保存。':error.message;}
     finally{save.disabled=false;}
   };
-  panel.querySelector('[data-studio-reset]').onclick=async()=>{
+  reset.onclick=async()=>{
     clearTimeout(wheelSave);
-    await restoreSavedSettings();
-    status.textContent='已恢复最近保存的初始值。';paperSound('slot');
+    try{
+      await restoreSavedSettings();
+      status.textContent=workbenchUsesBrowserStorage?'已恢复网站默认参数。':'已恢复最近保存的初始值。';
+      paperSound('slot');
+    }catch(error){status.textContent=error.message;}
   };
   load.onclick=()=>fileInput.click();
   fileInput.onchange=async()=>{
     const file=fileInput.files[0];
     if(!file)return;
-    try{await importWorkbenchSettings(file);status.textContent='已载入 '+file.name;}
-    catch{status.textContent='无法导入配置，请选择有效的参数 JSON。';}
+    try{
+      await importWorkbenchSettings(file);
+      status.textContent='已载入 '+file.name+(workbenchUsesBrowserStorage?'，并保存在当前浏览器。':'');
+    }catch(error){status.textContent=error.message;}
     finally{fileInput.value='';}
   };
   panel.querySelector('[data-studio-copy]').onclick=async()=>{
@@ -139,7 +157,8 @@ export function createWorkbench(canvas,releaseInput,beforeOpen,canOpen=()=>true)
     e.preventDefault();
     applyBookVision({camDistance:Math.round((bookVision.camDistance+Math.sign(e.deltaY)*.6)*10)/10});
     clearTimeout(wheelSave);
-    wheelSave=setTimeout(()=>saveChange({camDistance:bookVision.camDistance}),160);
+    if(workbenchUsesBrowserStorage)saveChange({camDistance:bookVision.camDistance});
+    else wheelSave=setTimeout(()=>saveChange({camDistance:bookVision.camDistance}),160);
   },{passive:false});
   let last=-Infinity;
   return {isOpen,close:()=>{if(isOpen())show(false);},blocksInput:()=>isOpen()&&panel.contains(document.activeElement),
