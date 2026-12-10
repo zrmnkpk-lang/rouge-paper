@@ -126,6 +126,9 @@ export function createExtractionRun(seed, initialBag = [], runId = 'run_local', 
   if (level.anchors.B) enemies.push(makeBossEnemy(level.anchors.B));
 
   const bag = cloneBag(initialBag);
+  if (!bag.some((item) => ARROW_TYPES.includes(item.id) && item.count > 0)) {
+    addEntryToBag(bag, itemEntry('ammo', 10, 'default_ammo'));
+  }
   const hasScanCoil = bag.some((item) => item.id === 'scancoil');
 
   const run = {

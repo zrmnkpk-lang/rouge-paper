@@ -139,8 +139,11 @@
         <i id="stamina-fill" aria-hidden="true"></i><b aria-hidden="true"><span>精力</span><span id="stamina-label">100 / 100</span></b>
       </div>
     </div>
-    <button id="medicine" type="button" aria-label="饮用燕子魔药"><i class="potion-bottle"></i><strong id="medicine-count"></strong><kbd>Q</kbd></button>
-    <div id="arrow-stock" role="group" aria-label="箭矢" hidden></div>
+    <button id="medicine" type="button" aria-label="饮用燕子魔药（按 Q 回复）">
+      <span class="potion-ring"><i class="potion-bottle"></i><kbd class="hud-key-badge">Q</kbd><strong id="medicine-count"></strong></span>
+      <span class="potion-tag">回复</span>
+    </button>
+    <div id="arrow-stock" role="group" aria-label="箭矢（按 1 切换）" hidden></div>
   </div>
   <div class="field-actions"><button id="atlas-toggle" type="button"><kbd>Tab</kbd> 探险手札</button></div>
   <button type="button" id="prompt" class="field-prompt" aria-live="off" hidden></button>
@@ -158,6 +161,52 @@
 <div id="chapter-banner" class="ink-banner" role="status"></div>
 <div id="region-banner" class="ink-banner region-banner" role="status"></div>
 
+<dialog id="field-guide" class="guide-dialog" aria-labelledby="guide-title">
+  <div class="guide-paper">
+    <header class="guide-head">
+      <p class="chapter-line"><span></span><b>猎魔契约 · 入村指南</b><span></span></p>
+      <h2 id="guide-title">鸦栖村与低语林谷</h2>
+      <span class="guide-seal" aria-hidden="true"><svg viewBox="0 0 48 48"><use href="#wolf-symbol"/></svg></span>
+    </header>
+    <div class="guide-body">
+      <section class="guide-story">
+        <h3>契约剧情与目标</h3>
+        <p class="guide-lead"><span class="guide-dropcap">鸦</span>栖村守夜人已失踪两日。河面泛起诡异潮汐，低语密林深处不断传来折纸挪动般的异响。你受村中悬赏所托驾车抵达南驿，必须在<strong>蚀月降临（10 分钟）</strong>前查明失踪真相并带回战利品。</p>
+        <ol class="guide-loop">
+          <li><strong>循迹调查线索：</strong>关闭本卷后沿地面<strong>黄色引导线</strong>前往村口揭下悬赏，依次探查三处核心线索（村口悬赏 → 磨坊药篓 → 女巫手札）。</li>
+          <li><strong>搜刮与机关解谜：</strong>搜刮木箱与魔物掉落的<strong>紫色光柱战利品</strong>；用箭矢射断红骨栓放下折桥捷径，避雨点燃三座驱魔火盆。</li>
+          <li><strong>决断携宝撤离：</strong>随时可折返村南马车（<strong>E1</strong>）稳妥撤离，或解封东北古石门（<strong>E2</strong>）并斩断腐根讨伐北巅鹿首精。</li>
+        </ol>
+      </section>
+      <section class="guide-controls">
+        <h3>基础操作方式</h3>
+        <ul class="guide-key-grid">
+          <li>
+            <span class="guide-keycap wasd"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>
+            <div><strong>自由移动</strong><p>探索村庄与密林；配合 <kbd>Shift</kbd> 疾跑、<kbd>空格</kbd> 翻滚闪避魔物扑击。</p></div>
+          </li>
+          <li>
+            <span class="guide-keycap wide"><kbd>鼠标左键</kbd></span>
+            <div><strong>瞄准射击（默认携带 10 根箭矢）</strong><p>点击向光标处射出箭矢，按住可连射；可消灭魔物或远程触发红骨栓、驱鸦铜铃。</p></div>
+          </li>
+          <li>
+            <span class="guide-keycap accent-q"><kbd>Q</kbd></span>
+            <div><strong>饮用燕子魔药回复</strong><p>对应左下角带 <strong>Q</strong> 标记的红瓶图标，饮用后立即回复 30 点生命。</p></div>
+          </li>
+          <li>
+            <span class="guide-keycap accent-1"><kbd>1</kbd></span>
+            <div><strong>切换箭矢道具</strong><p>在普通箭、火焰箭、毒液箭间切换；左下角<strong>大圆圈（带 1 切换标记）</strong>即为当前选中箭矢。</p></div>
+          </li>
+        </ul>
+        <p class="guide-subkeys"><kbd>E</kbd> 提灯调查 / 翻折机关　·　<kbd>F</kbd> 快捷拾取　·　<kbd>Tab</kbd> 展开探险手札地图</p>
+      </section>
+    </div>
+    <footer class="guide-foot">
+      <p class="guide-hint">关闭此卷后，地面将亮起<strong>黄色引导线</strong>指引前往村口告示牌与水井补给</p>
+      <button id="guide-start" type="button" class="wax-button"><span class="seal" aria-hidden="true"><svg viewBox="0 0 48 48"><use href="#wolf-symbol"/></svg></span>提灯入村 · 开始探索</button>
+    </footer>
+  </div>
+</dialog>
 <dialog id="atlas" aria-labelledby="atlas-title">
   <div class="atlas-spread">
     <section class="atlas-paper"><h2 id="atlas-title">密林探险图</h2><div class="map-viewport"><canvas id="live-map" aria-label="拖动平移，滚轮缩放，点击放置引路图钉"></canvas><div id="map-tooltip" role="status" hidden></div><div class="map-tools"><button data-map-zoom="-1" aria-label="缩小地图">−</button><output id="map-zoom">1.0×</output><button data-map-zoom="1" aria-label="放大地图">+</button><button id="remove-pin" hidden>拔除图钉</button></div></div><p id="atlas-note"></p></section>

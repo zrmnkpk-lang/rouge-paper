@@ -9,7 +9,7 @@ import { loadImage } from '../core/assets.js';
 import { ENEMIES, cardWidthFactor } from '../core/monster-data.js';
 import { createLife } from './weald-life.js';
 import { createTitleWagon } from './title-wagon.js';
-import { WEALD, mapCenter, buildings, lamps, sites, fixedDecks, hollowRim, foldById, puzzleNodes, targetAvailable, trails, braziers, clues, folds, heightAt, surfaceHeight, trailDistance, millGap, northGorge, canStand, rainStrength } from '../core/weald-map.js';
+import { WEALD, mapCenter, buildings, lamps, sites, fixedDecks, hollowRim, foldById, puzzleNodes, targetAvailable, trails, braziers, clues, folds, heightAt, surfaceHeight, trailDistance, millGap, northGorge, canStand, rainStrength, sampleCatmullRom } from '../core/weald-map.js';
 
 const copper='#ac8154', bone='#d4b891', ink='#483638', teal='#70cbb8', gold='#f5b25d';
 const clamp=T.MathUtils.clamp;
@@ -190,6 +190,157 @@ function foldingDeck(f,paper) {
     }else pivot.rotation.y=Math.atan2(bx-ax,bz-az);
   }};
 }
+function createYellowGuideTrail(scene){
+  const makeRibbon=controlPoints=>{
+    const pts=sampleCatmullRom(controlPoints,8,false);
+    const positions=[],uvs=[],indices=[];
+    let dist=0;
+    const halfW=.13;
+    for(let i=0;i<pts.length;i++){
+      const [x,z]=pts[i];
+      if(i>0)dist+=Math.hypot(x-pts[i-1][0],z-pts[i-1][1]);
+      const prev=pts[Math.max(0,i-1)],next=pts[Math.min(pts.length-1,i+1)];
+      const dx=next[0]-prev[0],dz=next[1]-prev[1],len=Math.hypot(dx,dz)||1;
+      const nx=-dz/len,nz=dx/len;
+      const lx=x+nx*halfW,lz=z+nz*halfW,rx=x-nx*halfW,rz=z-nz*halfW;
+      const ly=surfaceHeight(lx,lz)+.08,ry=surfaceHeight(rx,rz)+.08;
+      positions.push(lx,ly,lz, rx,ry,rz);
+      uvs.push(0,dist, 1,dist);
+      if(i<pts.length-1){
+        const b=i*2;
+        indices.push(b,b+2,b+1, b+1,b+2,b+3);
+      }
+    }
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+    g.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));
+    g.setIndex(indices);
+    return {geo:g,totalLength:dist};
+  };
+  const uniforms={uTime:{value:0},uLength:{value:8}};
+  const mat=new T.ShaderMaterial({
+    uniforms,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,
+    vertexShader:`varying vec2 vUv;
+      void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec2 vUv; uniform float uTime, uLength;
+      void main(){
+        float across=abs(vUv.x*2.-1.);
+        // Slim solid golden-yellow stepping dashes + delicate continuous center thread
+        float thread=(1.-smoothstep(.16,.44,across))*.46;
+        float stepPos=fract((vUv.y-across*.18)*1.15-uTime*1.15);
+        float dash=smoothstep(.08,.20,stepPos)*(1.-smoothstep(.54,.68,stepPos))*(1.-smoothstep(.46,.90,across));
+        float wave=.86+.14*sin(vUv.y*2.0-uTime*3.2);
+        float ends=smoothstep(0.,.45,vUv.y)*smoothstep(uLength,uLength-.45,vUv.y);
+        float shape=max(thread,dash*.95)*ends;
+        if(shape<.05)discard;
+        vec3 goldOuter=vec3(.98,.72,.14);
+        vec3 goldCore=vec3(1.,.93,.52);
+        vec3 col=mix(goldOuter,goldCore,clamp(dash*.78,0.,1.))*wave;
+        gl_FragColor=vec4(col,clamp(shape*.94,0.,1.));
+      }`,
+  });
+  // Short local village tutorial segments only: (1) Start -> Village Notice Board, (2) Notice Board -> Village Well Supply
+  const stage1=makeRibbon([[0,68.8],[-.3,66.0],[-1.2,63.3],[-2.3,61.4]]);
+  const stage2=makeRibbon([[-2.0,59.6],[-.4,54.8],[.8,49.8],[2.2,45.1]]);
+  const m1=new T.Mesh(stage1.geo,mat), m2=new T.Mesh(stage2.geo,mat);
+  m1.visible=m2.visible=false;m1.renderOrder=4;m2.renderOrder=4;
+  scene.add(m1,m2);
+  let trackedRun=null, wellInitial=0;
+  return {
+    update(visible,run,time){
+      uniforms.uTime.value=time;
+      const wellCrate=run.containers?.find(c=>c.id==='village-supply');
+      if(run!==trackedRun){trackedRun=run;wellInitial=wellCrate?.items?.length??0;}
+      const wellUnlooted=Boolean(wellCrate&&wellCrate.items.length>0&&wellCrate.items.length>=wellInitial);
+      const show1=visible&&!run.records.has('contract');
+      const show2=visible&&run.records.has('contract')&&wellUnlooted;
+      m1.visible=show1;m2.visible=show2;
+      uniforms.uLength.value=show1?stage1.totalLength:stage2.totalLength;
+    },
+  };
+}
+
+function createPurpleDropBeams(scene){
+  const beamUniforms={uTime:{value:0}};
+  const beamMat=new T.ShaderMaterial({
+    uniforms:beamUniforms,transparent:true,depthWrite:false,side:T.DoubleSide,
+    blending:T.AdditiveBlending,toneMapped:false,
+    vertexShader:`varying vec2 vUv;
+      void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec2 vUv; uniform float uTime;
+      void main(){
+        float radial=1.-abs(vUv.x*2.-1.);
+        float core=pow(max(0.,radial),2.6);
+        float halo=pow(max(0.,radial),1.15);
+        float vertFade=smoothstep(0.,.08,vUv.y)*pow(max(0.,1.-vUv.y),1.45);
+        float rise=.68+.32*sin(vUv.y*12.-uTime*4.6+vUv.x*3.14);
+        float sparkle=pow(max(0.,sin(vUv.y*22.-uTime*6.2)*sin(vUv.x*9.+uTime*2.1)),4.)*smoothstep(.08,.75,vUv.y);
+        float pulse=.86+.14*sin(uTime*3.8);
+        vec3 outerPurple=vec3(.64,.22,1.);
+        vec3 innerLavender=vec3(.96,.78,1.);
+        vec3 col=mix(outerPurple,innerLavender,core*.78+sparkle*.5)*pulse;
+        float alpha=(halo*.48+core*.75+sparkle*.65)*vertFade*rise;
+        if(alpha<.015)discard;
+        gl_FragColor=vec4(col,clamp(alpha,0.,.95));
+      }`,
+  });
+  const ringMat=new T.ShaderMaterial({
+    uniforms:beamUniforms,transparent:true,depthWrite:false,side:T.DoubleSide,
+    blending:T.AdditiveBlending,toneMapped:false,
+    vertexShader:`varying vec2 vUv;
+      void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec2 vUv; uniform float uTime;
+      void main(){
+        vec2 p=vUv*2.-1.;
+        float r=length(p);
+        float outerRing=exp(-pow((r-.78)*7.5,2.));
+        float innerGlow=pow(max(0.,1.-r*1.15),2.)*.65;
+        float spin=.74+.26*sin(atan(p.y,p.x)*4.-uTime*3.4);
+        float alpha=(outerRing*spin+innerGlow)*(.82+.18*sin(uTime*4.2));
+        if(alpha<.02)discard;
+        vec3 col=mix(vec3(.65,.20,1.),vec3(.94,.76,1.),innerGlow+.35*outerRing);
+        gl_FragColor=vec4(col,clamp(alpha,0.,.92));
+      }`,
+  });
+  const planeA=new T.PlaneGeometry(.76,2.55).translate(0,1.275,0);
+  const planeB=new T.PlaneGeometry(.76,2.55).translate(0,1.275,0).rotateY(Math.PI/2);
+  const beamGeo=merge([planeA,planeB]);
+  const ringGeo=new T.PlaneGeometry(1.18,1.18).rotateX(-Math.PI/2);
+  const coreGeo=merge([stone(.15,.22,.15,'#d99dff'),card(diamond.map(([x,y])=>[x*.28,y*.26]),'#f2d4ff',.05,0,.36)]);
+  const coreMat=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false});
+  const items=[];
+  function ensure(count){
+    while(items.length<count){
+      const group=new T.Group();
+      const pillar=new T.Mesh(beamGeo,beamMat);pillar.renderOrder=7;
+      const ring=new T.Mesh(ringGeo,ringMat);ring.position.y=.07;ring.renderOrder=6;
+      const gem=new T.Mesh(coreGeo,coreMat);gem.position.y=.30;
+      group.add(pillar,ring,gem);
+      scene.add(group);
+      items.push({group,pillar,ring,gem});
+    }
+  }
+  return {
+    update(drops,time,run){
+      beamUniforms.uTime.value=time;
+      ensure(drops.length);
+      items.forEach((slot,i)=>{
+        const active=i<drops.length;
+        slot.group.visible=active;
+        if(!active)return;
+        const d=drops[i];
+        slot.group.position.set(d.x,surfaceHeight(d.x,d.z,run),d.z);
+        slot.pillar.rotation.y=time*.55+i;
+        const scalePulse=1+.08*Math.sin(time*3.6+i*1.7);
+        slot.pillar.scale.set(scalePulse,1+.06*Math.sin(time*2.8+i),scalePulse);
+        slot.ring.scale.setScalar(1+.10*Math.sin(time*3.2+i));
+        slot.gem.position.y=.32+.07*Math.sin(time*4.1+i);
+        slot.gem.rotation.y=time*1.6+i;
+      });
+    },
+  };
+}
+
 function createStatic(scene,paper,glow) {
   const props=[],tracks=[],structures=[],rand=randomSource(7565);
   function structure(parts,x,z,angle=0,attachments=[]){
@@ -398,9 +549,10 @@ export async function createWealdView(canvas) {
   exitCircle.material=paper;
   const showTerritory=createGoldRange(scene,'Altar boundary');
   const showAttackArea=createGoldRange(scene,'Stag attack radius');
+  const yellowGuide=createYellowGuideTrail(scene);
+  const dropBeams=createPurpleDropBeams(scene);
   const warningG=new T.RingGeometry(.77,.80,32).rotateX(-Math.PI/2);
   const warningM=new T.MeshBasicMaterial({color:0xdf915f});
-  const dropG=merge([stone(.17,.21,.17,gold),card(diamond.map(([x,y])=>[x*.33,y*.29]),teal,.06,0,.46)]);
   const dynamic=new Map();
   function pool(key,geo,material,rows,upd) {
     const list=dynamic.get(key)??[];
@@ -417,10 +569,6 @@ export async function createWealdView(canvas) {
   const warmFill=new T.Color('#ded4b9'),moonFill=new T.Color('#809fd0');
   const focus=new T.Vector3(0,1,36), desired=new T.Vector3();
   const roadView={x:0,z:73.2,heading:Math.PI,speed:0};
-  const overlooks=[[sites.ridgeWindow,'bell-weald'],[sites.barrowShelf,'bell-ring']].map(([site,id])=>{
-    const bell=puzzleNodes.shootTargets.find(t=>t.id===id);
-    return {site,below:new T.Vector3(bell.x,heightAt(bell.x,bell.z)+bell.y,bell.z)};
-  });
   const ray=new T.Raycaster();
   const pointer=new T.Vector2();
   const plane=new T.Plane(new T.Vector3(0,1,0));
@@ -437,7 +585,7 @@ export async function createWealdView(canvas) {
   }
   resize();
   window.addEventListener('resize',resize);
-  let mapLift=0,overlookWeight=0;
+  let mapLift=0;
   function cameraFollow(player,blend,style={}) {
     const fov=bookVision.camFov+(style.fov??0);
     if(cameraFov!==fov){camera.fov=cameraFov=fov;camera.updateProjectionMatrix();}
@@ -445,15 +593,6 @@ export async function createWealdView(canvas) {
     const yaw=T.MathUtils.degToRad(bookVision.camYaw+(style.yaw??0));
     let distance=bookVision.camDistance+(style.distance??0);
     desired.set(player.x,(player.floorY??surfaceHeight(player.x,player.z))+heroHeight*.53,player.z-.65);
-    // Frame the lower bell with the hunter when stepping up to either firing slit.
-    overlookWeight=0;
-    for(const {site,below} of overlooks){
-      const weight=1-T.MathUtils.smoothstep(Math.hypot(player.x-site.x,player.z-site.z),1,6);
-      if(!weight)continue;
-      overlookWeight=weight;
-      desired.lerp(below,.61*weight);
-      distance+=7*weight;
-    }
     const horizontal=distance*Math.cos(pitch);
     cameraOffset.set(horizontal*Math.sin(yaw),distance*Math.sin(pitch),horizontal*Math.cos(yaw));
     if(style.overview){
@@ -482,7 +621,6 @@ export async function createWealdView(canvas) {
     camera.lookAt(desired);
     camera.updateMatrixWorld();
     cameraOffset.subVectors(camera.position,desired);
-    overlookWeight=0;
   }
   function aim(x,y,run,player) {
     pointer.set(x/w*2-1,1-y/h*2);
@@ -522,7 +660,7 @@ export async function createWealdView(canvas) {
     screen.set(x,y,z).project(camera);return {x:(screen.x+1)*w/2,y:(1-screen.y)*h/2,depth:screen.z};
   }, render(run,player,weapon,time,pointerAim,dt,preview=false,framing=false,interfaceView={}) {
     renderer.info.reset();
-    const {cameraMode,drive=0,departureTime=0,motion=true,waypoint}=interfaceView;
+    const {cameraMode,drive=0,departureTime=0,motion=true,waypoint,showYellowGuide=false}=interfaceView;
     const riding=cameraMode==='title'||cameraMode==='departure';
     const ease=dt?1-Math.exp(-dt*6.7):1;
     mapLift=T.MathUtils.lerp(mapLift,+framing,ease);
@@ -600,7 +738,8 @@ export async function createWealdView(canvas) {
     }
     reticle.visible=Boolean(pointerAim)&&!preview&&!framing;
     if(reticle.visible) reticle.position.set(pointerAim.x,surfaceHeight(pointerAim.x,pointerAim.z)+.10,pointerAim.z);
-    pool('drops',dropG,glow,run.groundDrops,(m,d)=>{m.scale.setScalar(1.2);m.position.set(d.x,surfaceHeight(d.x,d.z)+.30+Math.sin(time*4)*.06,d.z);m.rotation.y=time;});
+    yellowGuide.update(showYellowGuide&&!preview&&!framing,run,time);
+    dropBeams.update(run.groundDrops,time,run);
     const stag=run.enemies.find(e=>e.isBoss&&e.active&&e.hp>0),altar=run.level.anchors.B;
     if(stag&&altar&&!preview){
       const territory=(stag.aiState==='dormant'?altar.triggerRadius:altar.resetRadius)*ENEMIES.boss.territoryScale;
@@ -623,7 +762,7 @@ export async function createWealdView(canvas) {
     const topY=screen.set(player.x,base+heroHeight*1.35,player.z).project(camera).y*.5+.5;
     const footY=screen.set(player.x,base,player.z).project(camera).y*.5+.5;
     const band=riding?.19:Math.max(bookVision.dofBand*.5,topY-chestY,chestY-footY)+.015;
-    post.render(night,chestDepth,T.MathUtils.lerp(chestY,.5,overlookWeight),Math.min(.46,band+.20*overlookWeight),
+    post.render(night,chestDepth,chestY,Math.min(.46,band),
       bookVision.dofStrength,motion?rain:0,time);
     return paperCards+life.count+terrain.count;
   }};

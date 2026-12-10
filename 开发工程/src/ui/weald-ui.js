@@ -135,13 +135,14 @@ function createCombatHUD(){
 
 export function createUI(storage,actions){
   const journal=$('journal'), hud=$('hud'), atlas=$('atlas'), summary=$('summary'), content=$('journal-content');
-  const title=$('title-overlay');
+  const title=$('title-overlay'), guide=$('field-guide');
   $('hero-portrait').innerHTML=heroArt(72);
   const arrowStock=$('arrow-stock'), stamina=$('stamina'), staminaFill=$('stamina-fill'), staminaLabel=$('stamina-label');
   const arrowButtons=ARROW_TYPES.map(id=>{
     const button=document.createElement('button');
     button.type='button';button.className='arrow-stock-item';button.dataset.item=id;
-    button.innerHTML='<span class="arrow-stock-icon" aria-hidden="true">'+ITEMS[id].mark+'</span><b></b>';
+    button.innerHTML='<span class="arrow-ring"><span class="arrow-stock-icon" aria-hidden="true">'+ITEMS[id].mark+'</span><strong class="arrow-count"></strong></span>'+
+      '<span class="arrow-switch-tag" aria-hidden="true"><kbd>1</kbd><span>切换</span></span>';
     button.hidden=true;button.onclick=()=>actions.selectArrow(id);
     arrowStock.append(button);
     return button;
@@ -151,7 +152,7 @@ export function createUI(storage,actions){
   let sheet='contract', flipId=0, lastCoins=storage.getState().credits;
   let loadout=new Set(storage.getState().stash.filter(i=>i.id==='ammo'||i.id==='medpatch').slice(0,2).map(i=>i.uid));
   const marked=new Set(), visited=new Set();
-  let notice='',refreshAt=0,inventoryState='',quickState='',mapClosing=0,mapActive=false,lootSource=null,pendingSwap=null;
+  let notice='',refreshAt=0,inventoryState='',quickState='',mapClosing=0,mapActive=false,guideClosing=0,guideActive=false,lootSource=null,pendingSwap=null;
   let promptTarget=null,quickTarget=null,channel=null,previousHp=null,medicineCount=-1;
   let deferRegion=0,regionTimer,chapterTimer,rippleTarget=null;
   const journalNotice=text=>{$('journal-status').textContent=text??'';};
@@ -332,6 +333,8 @@ export function createUI(storage,actions){
   };
   $('quick-loot').onclick=e=>{const uid=e.target.closest('[data-quick]')?.dataset.quick;if(uid)actions.quick(uid);};
   $('prompt').onclick=()=>actions.key('KeyE');
+  $('guide-start').onclick=()=>actions.closeGuide();
+  guide.addEventListener('cancel',e=>{e.preventDefault();actions.closeGuide();});
   atlas.addEventListener('cancel',e=>{e.preventDefault();actions.map(false);});
 
   function updateAtlas(run,player,explored,simTime,source){
@@ -410,7 +413,7 @@ export function createUI(storage,actions){
         inventoryState=quickState='';
         for(const button of arrowButtons){
           const id=button.dataset.item;
-          button.firstElementChild.innerHTML=itemArt(id,34)||ITEMS[id].mark;
+          button.querySelector('.arrow-stock-icon').innerHTML=itemArt(id,36)||ITEMS[id].mark;
         }
       }
       if(!journal.inert&&(name==='witcher_icons'||(name==='witcher_creatures'&&sheet==='beasts'))){
@@ -427,14 +430,37 @@ export function createUI(storage,actions){
       deferRegion=Infinity;
     },
     closeBook(){journal.hidden=true;},
-    arrived(){
+    arrived(showGuide=true){
       journal.hidden=journal.inert=true;
       hud.hidden=false;
       hud.classList.add('field-ready');
-      caption('chapter-banner','第一章 · 鸦栖村与低语密林','');
-      clearTimeout(chapterTimer);chapterTimer=setTimeout(()=>$('chapter-banner').classList.remove('in-ink'),1800);
-      deferRegion=performance.now()+1750;
+      if(showGuide){
+        this.openGuide();
+      }else{
+        caption('chapter-banner','第一章 · 鸦栖村与低语林谷','');
+        clearTimeout(chapterTimer);chapterTimer=setTimeout(()=>$('chapter-banner').classList.remove('in-ink'),1800);
+        deferRegion=performance.now()+1750;
+      }
     },
+    openGuide(){
+      clearTimeout(guideClosing);
+      guideActive=true;
+      if(!guide.open)guide.showModal();
+      guide.classList.remove('closing');pulse(guide,'opening');
+      paperSound('page');
+      $('guide-start').focus({preventScroll:true});
+    },
+    closeGuide(){
+      if(!guideActive&&!guide.open)return;
+      guideActive=false;
+      guide.classList.remove('opening');guide.classList.add('closing');
+      paperSound('seal');paperSound('page');
+      guideClosing=setTimeout(()=>{if(guide.open)guide.close();},reduced()?0:210);
+      caption('chapter-banner','第一章 · 鸦栖村与低语林谷','循黄色引导线前往村口告示牌与水井补给');
+      clearTimeout(chapterTimer);chapterTimer=setTimeout(()=>$('chapter-banner').classList.remove('in-ink'),2400);
+      deferRegion=performance.now()+2300;
+    },
+    isGuideOpen:()=>guideActive||guide.open,
     map(open,comparison='',incoming=null){
       if(open&&!mapActive){
         clearTimeout(mapClosing);
@@ -475,6 +501,7 @@ export function createUI(storage,actions){
     },
     finish(result,route,explored,run){
       combat.reset();
+      if(guide.open){clearTimeout(guideClosing);guide.close();guideActive=false;}
       if(atlas.open){clearTimeout(mapClosing);atlas.close();mapActive=false;}
       hud.classList.remove('field-ready');clearTimeout(regionTimer);clearTimeout(chapterTimer);
       $('chapter-banner').classList.remove('in-ink');$('region-banner').classList.remove('in-ink');
@@ -523,9 +550,10 @@ export function createUI(storage,actions){
         const id=button.dataset.item, count=countBagItem(run.bag,id);
         button.hidden=false;button.disabled=count===0;
         button.setAttribute('aria-pressed',id===weapon.arrowId);
-        if(button.lastElementChild.textContent===String(count))continue;
-        button.lastElementChild.textContent=count;
-        button.title=`${ITEMS[id].name} × ${count}`;
+        const counter=button.querySelector('.arrow-count');
+        if(counter.textContent===String(count))continue;
+        counter.textContent=count;
+        button.title=`${ITEMS[id].name} × ${count}（按 1 切换）`;
         button.setAttribute('aria-label',button.title);
       }
       arrowStock.hidden=false;

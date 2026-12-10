@@ -152,7 +152,7 @@ function defaultSave() {
     started: false,
     credits: 25,
     stash: [
-      itemEntry('ammo', 12, 'init_ammo'),
+      itemEntry('ammo', 10, 'init_ammo'),
       itemEntry('medpatch', 1, 'init_med'),
     ],
     research: {
@@ -269,6 +269,11 @@ export function createShipStorage(backingStorage = null) {
           }));
         });
         data.lastLevelId = LEVEL1.id;
+        // Align untouched starter save to the default 10 arrows.
+        if (!data.started && data.stats.runs === 0) {
+          const starterAmmo = data.stash.find((item) => item.uid === 'init_ammo' && item.id === 'ammo' && item.count === 12);
+          if (starterAmmo) { starterAmmo.count = 10; persist(); }
+        }
       } catch {
         data = defaultSave();
         storageError = '检测到旧存档损坏，已重置为初始驿站库存。';

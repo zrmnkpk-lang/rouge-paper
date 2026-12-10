@@ -33,10 +33,10 @@ const previousEnemies=new Map(), renderedRuns=new WeakMap();
 let mode='loading', time=0, visualTime=0, weapon, run, player, explored, lastCell='';
 let pointer=null, firingPointer=null, pressing=false, movedAt=-10, hudAt=0, manual=false;
 let benchmark=[],paperCards=0,frameMs=16.7;
-let route=[],waypoint=null,departure=null,entryAge=0;
+let route=[],waypoint=null,departure=null,entryAge=0,guideDismissed=false;
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const touchPortrait=matchMedia('(pointer: coarse) and (orientation: portrait)');
-const touchControls=createTouchControls(()=>mode==='field'&&!touchPortrait.matches&&!ui.isMapOpen()&&!studio.isOpen());
+const touchControls=createTouchControls(()=>mode==='field'&&!touchPortrait.matches&&!ui.isMapOpen()&&!ui.isGuideOpen()&&!studio.isOpen());
 const quickEntry=new URLSearchParams(location.search).get('entry')==='quick';
 const curtain=document.querySelector('#scene-curtain');
 const standardDeparture={close:.45,driveAt:.35,driveEnd:1.65,fadeAt:1.55,blackAt:1.95,revealAt:2.1,end:2.55};
@@ -105,18 +105,26 @@ const ui=createUI(storage,{
     setMode('chapter_book');startView(true);ui.back();
   },
   map(open) {
-    if(mode!=='field') return;
+    if(mode!=='field'||ui.isGuideOpen()) return;
     const show=open??!ui.isMapOpen();
     clearFieldInput();
     ui.map(show);
     if(show) {cancelDraw();updateHUD();}
+  },
+  closeGuide() {
+    if(!ui.isGuideOpen()) return;
+    guideDismissed=true;
+    clearFieldInput();
+    ui.closeGuide();
+    pushNotice(run,'沿地面黄色引导线前往村口揭下悬赏告示。',4.6);
+    updateHUD();
   },
   abandon() {
     if(abandonRun(run)) finish();
   },
   key(code) { action(code); },
   selectArrow(id) {
-    if(mode==='field'&&!ui.isMapOpen()&&!studio.blocksInput())selectArrow(id);
+    if(mode==='field'&&!ui.isMapOpen()&&!ui.isGuideOpen()&&!studio.blocksInput())selectArrow(id);
   },
   pin(value) {waypoint=value;},
   quick(uid) {quickTake(uid);},
@@ -144,8 +152,9 @@ function finish() {
   ui.finish(result,route,explored,run);
 }
 function arrive(){
-  setMode('field');ui.arrived();
-  pushNotice(run,run.transmission,4.6);
+  setMode('field');
+  guideDismissed=false;
+  ui.arrived(true);
   paperSound('arrival');
   updateHUD();
 }
@@ -209,7 +218,7 @@ function selectArrow(id){
   updateHUD();
 }
 function action(code) {
-  if(mode!=='field'||touchPortrait.matches||ui.isMapOpen()||studio.blocksInput()) return;
+  if(mode!=='field'||touchPortrait.matches||ui.isMapOpen()||ui.isGuideOpen()||studio.blocksInput()) return;
   if(code==='Space') {
     if(startExtractionDash(run,player,direction(),time)) {
       cancelDraw();weapon.holsteredAt=time;
@@ -239,6 +248,12 @@ document.addEventListener('keydown',e=>{
     return;
   }
   if(mode!=='field'||touchPortrait.matches) return;
+  if(ui.isGuideOpen()){
+    if(!e.repeat&&(e.code==='Escape'||e.code==='Enter'||e.code==='Space')){
+      e.preventDefault();document.querySelector('#guide-start').click();
+    }
+    return;
+  }
   if(e.code==='Tab') {
     e.preventDefault();
     if(!e.repeat) document.querySelector('#atlas-toggle').click();
@@ -274,7 +289,7 @@ canvas.addEventListener('pointermove',e=>{
 });
 canvas.addEventListener('pointerdown',e=>{
   if(studio.blocksInput())document.activeElement.blur();
-  if(mode!=='field'||e.button!==0||firingPointer!==null||touchPortrait.matches||ui.isMapOpen()||studio.blocksInput()) return;
+  if(mode!=='field'||e.button!==0||firingPointer!==null||touchPortrait.matches||ui.isMapOpen()||ui.isGuideOpen()||studio.blocksInput()) return;
   if(e.pointerType==='touch'&&studio.isOpen()) return;
   if(e.pointerType==='touch')canvas.setPointerCapture(e.pointerId);
   firingPointer=e.pointerId;captureAim(e);pressing=true;
@@ -358,7 +373,7 @@ function angleDelta(from,to){
   return Math.atan2(Math.sin(to-from),Math.cos(to-from));
 }
 function step() {
-  if(mode!=='field'||touchPortrait.matches) return;
+  if(mode!=='field'||touchPortrait.matches||ui.isGuideOpen()) return;
   const stepStart=time;
   time+=stepSeconds;
   Object.assign(previousPose,player);
@@ -512,6 +527,7 @@ function render(dt,blend=1) {
   paperCards=view.render(visualRun,visualPlayer,weapon,visualTime,aim,dt,Boolean(riding),ui.isAtlasRaised(),{
     cameraMode:driving?'departure':riding?'title':'field',drive:departure?.drive,
     departureTime:driving?entryAge-departure.timeline.driveAt:0,motion:!reduceMotion.matches,waypoint,
+    showYellowGuide:mode==='field'&&guideDismissed,
   });
   const camera=view.camera.matrixWorld.elements;
   playEvents(run.events,visualPlayer,Math.atan2(camera[8],camera[10]));
