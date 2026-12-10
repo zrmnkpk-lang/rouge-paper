@@ -39,9 +39,9 @@ npm run dev
 
 ## 线上部署
 
-[打开线上游戏](https://rouge-paper.zrmnkpk.workers.dev/)。
+[在 GitHub Pages 打开游戏](https://zrmnkpk-lang.github.io/rouge-paper/)。
 
-GitHub 的 `main` 分支会触发 Cloudflare Workers 构建。构建根目录为仓库根目录，`npm run build` 会安装并构建 `开发工程/` 的锁定依赖，`npx wrangler deploy` 按根目录的 `wrangler.jsonc` 发布 `开发工程/dist/`。
+`main` 分支中的 `折纸猎魔录.html` 更新后，GitHub Actions 会将它发布为网站首页，并保留文件内嵌的工作台调参。也可在 Actions 中手动运行「Publish game to GitHub Pages」。
 
 首次访问先显示独立加载页。提灯剪影随资源下载和首帧预热前进。遇到网络错误或资源下载停滞，可在加载页重试。场景就绪后进入南驿马车页，从「开启新游戏」进入章节书，或用「视效与调参」打开工作台。
 
